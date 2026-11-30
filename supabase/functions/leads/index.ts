@@ -614,7 +614,14 @@ async function publicBrief(svc: any, cfg: Cfg, b: any) {
   if (!l) throw new Error('not found');
   const recent = l.briefed_at && Date.now() - new Date(l.briefed_at).getTime() < 10 * 60_000;
   await svc.from('leads').update({ briefed_at: new Date().toISOString() }).eq('id', l.id);
-  if (l.crm_client_id) await svc.from('crm_activities').insert({ client_id: l.crm_client_id, kind: 'note', body: `Zostawił brief na stronie oferty:\n${String(b.summary || '').slice(0, 1500)}` });
+  if (l.crm_client_id) {
+    await svc.from('crm_activities').insert({ client_id: l.crm_client_id, kind: 'note', body: `Zostawił brief na stronie oferty:\n${String(b.summary || '').slice(0, 1500)}` });
+    // a brief is an answer: back from the archive, reply today
+    const { data: cl } = await svc.from('crm_clients').select('status').eq('id', l.crm_client_id).maybeSingle();
+    const upd: any = { next_action: 'Odpowiedzieć na brief z oferty', next_action_at: warsawDay() };
+    if (cl && ['lead', 'archive', 'lost'].includes(cl.status)) upd.status = 'contact';
+    await svc.from('crm_clients').update(upd).eq('id', l.crm_client_id);
+  }
   if (!recent) {
     const { data: rkey } = await svc.rpc('get_secret', { p_name: 'resend_api_key' });
     const text = `${l.name} (${l.city || ''}) zostawił brief na swojej stronie oferty.\n\nKontakt: ${String(b.name || '').slice(0, 80)} <${String(b.email || '').slice(0, 120)}>\n\n${String(b.summary || '').slice(0, 2000)}\n\nStrona: ${personalUrl(l.public_token)}\n\n— Twoja oferta (${l.sent_at ? new Date(l.sent_at).toLocaleDateString('pl-PL') : 'niewysłana'}): ${l.subject || ''}\n\n${l.body || ''}`;

@@ -217,9 +217,13 @@ async function onReceived(svc: any, d: any) {
   });
   if (actErr) { if (String(actErr.message).includes('crm_activities_inbound_uq')) return { ok: true, duplicate: true }; throw actErr; }
 
-  // pipeline: a reply moves a fresh contact on, and asks for an answer today
+  // pipeline: a reply moves a fresh contact on, brings an archived (auto-archive
+  // after 3 days of silence) or lost client back, and asks for an answer today
   const upd: any = { next_action: 'Odpowiedzieć na e-mail', next_action_at: new Date().toISOString().slice(0, 10) };
-  if (client.status === 'lead') upd.status = 'contact';
+  if (['lead', 'archive', 'lost'].includes(client.status)) {
+    upd.status = 'contact';
+    if (client.status !== 'lead') await svc.from('crm_activities').insert({ client_id: client.id, kind: 'status', body: `Odpisał(a): przywrócono z ${client.status === 'archive' ? 'archiwum' : 'przegranych'} do rozmowy (automatycznie).`, meta: { auto: 'reply', prev: client.status } });
+  }
   await svc.from('crm_clients').update(upd).eq('id', client.id);
 
   // lead bookkeeping + opt-out
@@ -252,6 +256,8 @@ async function onBounce(svc: any, ev: any) {
   if (!clientId && to[0]) clientId = (await svc.from('crm_clients').select('id').ilike('email', to[0]).maybeSingle()).data?.id;
   if (clientId) await svc.from('crm_activities').insert({ client_id: clientId, kind: 'note', body: reason === 'bounce' ? `E-mail nie doszedł (odbity): ${d.bounce?.message || d.subject || ''}`.trim() : 'Odbiorca oznaczył e-mail jako spam, wypisany.', meta: { dir: 'sys', resend_id: sentId, event: ev.type } });
   if (ev.type === 'email.bounced') await svc.from('leads').update({ status: 'failed', error: 'bounce' }).eq('resend_id', sentId);
+  // dead address or a spam complaint: nothing to wait for, out of the pipeline
+  if (clientId) await svc.from('crm_clients').update({ status: 'lost', next_action: null, next_action_at: null }).eq('id', clientId).in('status', ['lead', 'contact', 'offer', 'archive']);
   return { ok: true };
 }
 
