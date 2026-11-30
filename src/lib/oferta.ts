@@ -34,7 +34,17 @@ export async function mountOferta() {
   const ol = $('[data-of="bullets"]');
   if (ol) ol.innerHTML = '';
   for (const b of L.bullets || []) { const li = document.createElement('li'); li.textContent = b; ol?.appendChild(li); }
-  if (d.service?.price) set('price', `${d.service.price} netto`);
+  // "upgrade" letters (the company already has a site) quote after a talk
+  const upgrade = L.mode === 'upgrade' || L.est_type === 'redesign';
+  if (upgrade) { set('price', 'wycena w 24 h'); set('time', 'ustalamy po krótkiej rozmowie'); }
+  else if (d.service?.price) set('price', `${d.service.price} netto`);
+  // subscription alternative: plan from the letter (or from the estimator type)
+  const sub = $('[data-of="sub"]');
+  if (sub) {
+    const plan = L.sub_plan || (L.est_type === 'landing' ? 'landing' : L.est_type === 'shop' ? 'shop' : 'site');
+    if (L.est_type === 'platform' && !L.sub_plan) sub.hidden = true;
+    else { try { const p = JSON.parse(sub.dataset.prices || '{}')[plan]; if (p) set('sub-price', String(p)); } catch {} }
+  }
   if (d.case) {
     const a = $<HTMLAnchorElement>('[data-of="case"]')!;
     a.href = d.case.url; a.hidden = false;

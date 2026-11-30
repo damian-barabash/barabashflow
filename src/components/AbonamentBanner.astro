@@ -1,0 +1,22 @@
+---
+// Promo strip for the subscription product: badge, headline, three prices and
+// a button to /strona-w-abonamencie/. Used on the home page and on /uslugi/.
+import { PLANS, T, tr, SUB_URL } from '../lib/abonament';
+const arrow = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 13 13 3M13 3H6M13 3v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+---
+<section class="sec">
+  <div class="sec-inner is-dark sub-banner" data-reveal>
+    <div class="sub-banner-copy">
+      <span class="kicker sub-new" {...tr(T.badge)}>{T.badge.pl}</span>
+      <h2 {...tr(T.bannerH)}>{T.bannerH.pl}</h2>
+      <p {...tr(T.bannerP)}>{T.bannerP.pl}</p>
+      <a class="btn btn-lime" href={SUB_URL}><span {...tr(T.ctaPlans)}>{T.ctaPlans.pl}</span><Fragment set:html={arrow} /></a>
+    </div>
+    <ul class="sub-banner-prices">
+      {PLANS.map((p) => (
+        <li><a href={`${SUB_URL}#pakiety`}><span {...tr(p.name)}>{p.name.pl}</span><b>{p.price}</b><small {...tr(T.perMonth)}>{T.perMonth.pl}</small></a></li>
+      ))}
+    </ul>
+  </div>
+</section>
+<div class="divider" aria-hidden="true"></div>

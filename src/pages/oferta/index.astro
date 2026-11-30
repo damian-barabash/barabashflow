@@ -9,6 +9,7 @@ import SiteFooter from '../../components/SiteFooter.astro';
 import Estimator from '../../components/Estimator.astro';
 import { fetchSettings, fetchServices } from '../../lib/content';
 import { buildConfig } from '../../lib/estimate-model';
+import { PLANS, T, SUB_URL } from '../../lib/abonament';
 
 const [settings, services] = await Promise.all([fetchSettings(), fetchServices()]);
 const estimatorConfig = buildConfig((settings as any).estimator_config?.value_meta, services);
@@ -39,7 +40,13 @@ const arrow = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="
           <span class="kicker">Plan · <span data-of="company-short"></span></span>
           <h2 class="of-h2">Co zbuduję dla Państwa</h2>
           <ol class="of-bullets" data-of="bullets"></ol>
-          <div class="of-price"><span>Cena</span><b data-of="price">od 3 500 zł netto</b><span>Czas</span><b>zwykle 2–3 tygodnie</b></div>
+          <div class="of-price"><span>Cena</span><b data-of="price">od 3 500 zł netto</b><span>Czas</span><b data-of="time">zwykle 2–3 tygodnie</b></div>
+          <a class="of-sub" data-of="sub" href={SUB_URL} data-prices={JSON.stringify(Object.fromEntries(PLANS.map((p) => [p.key, p.price])))}>
+            <span class="kicker sub-new">{T.ofK.pl}</span>
+            <b><span data-of="sub-price">{PLANS[1].price}</span> zł netto / mies.</b>
+            <span class="of-sub-p">{T.ofP.pl}</span>
+            <span class="of-sub-more">{T.ofLink.pl} <Fragment set:html={arrow} /></span>
+          </a>
         </div>
         <a class="of-case" data-of="case" href="/projekty/" hidden>
           <img data-of="case-cover" alt="" loading="lazy" decoding="async" width="640" height="400" />

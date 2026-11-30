@@ -13,6 +13,7 @@ Astro, React, Next.js, Supabase i Three.js, wdrażane na GitHub Pages / Cloudfla
 - Sklepy internetowe — https://barabashflow.pl/uslugi/sklepy-internetowe/ (od 8 000 zł)
 - Platformy i aplikacje webowe — https://barabashflow.pl/uslugi/platformy-i-aplikacje/ (od 15 000 zł)
 - CMS, SEO i opieka — https://barabashflow.pl/uslugi/cms-seo-opieka/ (od 500 zł / mies.)
+- Strona w abonamencie — https://barabashflow.pl/strona-w-abonamencie/ (0 zł na start; landing 229 zł, strona 359 zł, sklep 579 zł netto / mies.; hosting i opieka w cenie; umowa min. 12 miesięcy; wykup strony po 12 miesiącach za 2 000 zł netto, po 24 miesiącach za 1 zł)
 
 ## Projekty
 - Portfolio: https://barabashflow.pl/projekty/ (m.in. Mercedes-Maybach / Autoforum Warszawa, WellBeauty B2B, Ticket Flow, Sake Control, HUBIJAS, Heels on the Track)

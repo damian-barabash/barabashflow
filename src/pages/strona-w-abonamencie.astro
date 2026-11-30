@@ -1,0 +1,220 @@
+---
+// "Strona w abonamencie" — subscription product page (2026-11-30): hero,
+// three plans, what every plan includes, buyout, how it works, comparison with
+// a one-off purchase, plain rules and FAQ. Copy lives in lib/abonament.ts
+// (PL in markup, EN/RU in data-lm-*). Every CTA goes to the footer form and
+// tags it with the chosen plan (source `abonament-<plan>`).
+import Base from '../layouts/Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import Arrows from '../components/Arrows.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { fetchSettings, fetchServices } from '../lib/content';
+import { SITE, ORG_ID } from '../lib/site';
+import { PLANS, INCLUDED, FAQ, T, tr, zl, SUB_FROM, SUB_BUYOUT_12, SUB_BUYOUT_24, SUB_MIN_MONTHS } from '../lib/abonament';
+
+const [settings, services] = await Promise.all([fetchSettings(), fetchServices()]);
+const once = services.find((sv) => sv.slug === 'strony-internetowe');
+const title = `Strona internetowa w abonamencie od ${SUB_FROM} zł | BarabashFlow`;
+const description = `Strona firmowa bez opłaty na start: landing ${PLANS[0].price} zł, strona ${PLANS[1].price} zł, sklep ${PLANS[2].price} zł netto miesięcznie. Hosting i opieka w cenie, wykup po 12 miesiącach.`;
+const url = `${SITE}/strona-w-abonamencie/`;
+const serviceLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  '@id': `${url}#service`,
+  name: 'Strona internetowa w abonamencie',
+  description,
+  serviceType: 'Strona internetowa w abonamencie',
+  provider: { '@id': ORG_ID },
+  areaServed: 'PL',
+  url,
+  offers: PLANS.map((p) => ({
+    '@type': 'Offer',
+    name: `${p.name.pl}: ${p.who.pl}`,
+    price: p.price,
+    priceCurrency: 'PLN',
+    priceSpecification: { '@type': 'UnitPriceSpecification', price: p.price, priceCurrency: 'PLN', unitCode: 'MON', valueAddedTaxIncluded: false },
+    url: `${url}#pakiety`,
+  })),
+};
+const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q.pl, acceptedAnswer: { '@type': 'Answer', text: f.a.pl } })) };
+const crumbsLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+  { '@type': 'ListItem', position: 1, name: 'BarabashFlow', item: SITE + '/' },
+  { '@type': 'ListItem', position: 2, name: 'Strona w abonamencie', item: url },
+] };
+const arrow = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 13 13 3M13 3H6M13 3v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const check = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const steps = [[T.how1t, T.how1p], [T.how2t, T.how2p], [T.how3t, T.how3p]];
+const cmp = [
+  [T.cmpR1, { pl: once?.price_from || 'od 3 500 zł', en: once?.price_from || 'od 3 500 zł', ru: once?.price_from || 'od 3 500 zł' }, T.cmpR1b],
+  [T.cmpR2, T.cmpR2a, T.cmpR2b],
+  [T.cmpR3, T.cmpR3a, T.cmpR3b],
+  [T.cmpR4, T.cmpR4a, T.cmpR4b],
+];
+---
+<Base title={title} description={description} jsonLd={[serviceLd, faqLd, crumbsLd]}>
+  <SiteHeader active="sub" />
+  <main class="container">
+    <section class="sec">
+      <div class="sec-inner page-head sub-hero">
+        <Arrows />
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">BarabashFlow</a><span>/</span><span {...tr(T.navLabel)}>{T.navLabel.pl}</span></nav>
+        <span class="kicker sub-new" {...tr(T.badge)}>{T.badge.pl}</span>
+        <h1 {...tr(T.h1)}>{T.h1.pl}</h1>
+        <p class="lead" {...tr(T.lead)}>{T.lead.pl}</p>
+        <ul class="sub-facts">
+          <li {...tr(T.fact1)}>{T.fact1.pl}</li>
+          <li {...tr(T.fact2)}>{T.fact2.pl}</li>
+          <li {...tr(T.fact3)}>{T.fact3.pl}</li>
+        </ul>
+        <div class="of-actions">
+          <a class="btn btn-dark with-icon" href="#pakiety"><span class="btn-ico" set:html={arrow} /><span {...tr(T.ctaPlans)}>{T.ctaPlans.pl}</span></a>
+          <a class="btn btn-white" href="#contact" data-offer-source="abonament" data-brief="brief.sub" {...tr(T.ctaAsk)}>{T.ctaAsk.pl}</a>
+        </div>
+      </div>
+    </section>
+    <div class="divider" aria-hidden="true"></div>
+
+    <section class="sec" id="pakiety">
+      <div class="sec-inner sec-pad">
+        <div class="sec-head is-center">
+          <span class="kicker" {...tr(T.plansK)}>{T.plansK.pl}</span>
+          <h2 class="h-sec is-center" {...tr(T.plansH)}>{T.plansH.pl}</h2>
+        </div>
+        <div class="sub-plans">
+          {PLANS.map((p) => (
+            <article class={`sub-plan${p.featured ? ' is-featured' : ''}`} data-reveal>
+              {p.featured && <span class="sub-flag" {...tr(T.recommended)}>{T.recommended.pl}</span>}
+              <h3 {...tr(p.name)}>{p.name.pl}</h3>
+              <p class="sub-who" {...tr(p.who)}>{p.who.pl}</p>
+              <p class="sub-price"><b>{p.price}</b><span {...tr(T.perMonth)}>{T.perMonth.pl}</span></p>
+              <p class="sub-zero" {...tr(T.fact1)}>{T.fact1.pl}</p>
+              <ul class="sub-list">
+                {p.features.map((f) => <li><i set:html={check} /><span {...tr(f)}>{f.pl}</span></li>)}
+              </ul>
+              <a class={`btn ${p.featured ? 'btn-lime' : 'btn-dark'} is-block`} href="#contact" data-offer-source={`abonament-${p.key}`} data-brief={`brief.sub.${p.key}`} {...tr(p.cta)}>{p.cta.pl}</a>
+            </article>
+          ))}
+        </div>
+        <p class="sub-note" {...tr(T.planNote)}>{T.planNote.pl}</p>
+      </div>
+    </section>
+    <div class="divider" aria-hidden="true"></div>
+
+    <section class="sec">
+      <div class="sec-inner is-grey sec-pad">
+        <div class="sub-split">
+          <div>
+            <span class="kicker is-white" {...tr(T.inclK)}>{T.inclK.pl}</span>
+            <h2 class="h-sec" style="margin-top:18px" {...tr(T.inclH)}>{T.inclH.pl}</h2>
+          </div>
+          <ul class="sub-incl">
+            {INCLUDED.map((f) => <li><i set:html={check} /><span {...tr(f)}>{f.pl}</span></li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+    <div class="divider" aria-hidden="true"></div>
+
+    <section class="sec" id="wykup">
+      <div class="sec-inner is-dark sub-buy">
+        <span class="kicker is-white" {...tr(T.buyK)}>{T.buyK.pl}</span>
+        <h2 class="ws-h" {...tr(T.buyH)}>{T.buyH.pl}</h2>
+        <div class="sub-buy-grid">
+          <div class="sub-buy-card" data-reveal>
+            <span class="sub-buy-k" {...tr(T.buy12t)}>{T.buy12t.pl}</span>
+            <b>{zl(SUB_BUYOUT_12)} zł</b>
+            <p {...tr(T.buy12p)}>{T.buy12p.pl}</p>
+          </div>
+          <div class="sub-buy-card is-lime" data-reveal data-reveal-delay="80">
+            <span class="sub-buy-k" {...tr(T.buy24t)}>{T.buy24t.pl}</span>
+            <b>{SUB_BUYOUT_24} zł</b>
+            <p {...tr(T.buy24p)}>{T.buy24p.pl}</p>
+          </div>
+          <div class="sub-buy-card" data-reveal data-reveal-delay="160">
+            <span class="sub-buy-k" {...tr(T.buyStayT)}>{T.buyStayT.pl}</span>
+            <b>∞</b>
+            <p {...tr(T.buyStayP)}>{T.buyStayP.pl}</p>
+          </div>
+        </div>
+        <a class="btn btn-lime" href="#contact" data-offer-source="abonament" data-brief="brief.sub" {...tr(T.ctaStart)}>{T.ctaStart.pl}</a>
+      </div>
+    </section>
+    <div class="divider" aria-hidden="true"></div>
+
+    <section class="sec">
+      <div class="sec-inner sec-pad">
+        <div class="sec-head is-center">
+          <span class="kicker" {...tr(T.howK)}>{T.howK.pl}</span>
+          <h2 class="h-sec is-center" {...tr(T.howH)}>{T.howH.pl}</h2>
+        </div>
+        <ol class="sub-steps">
+          {steps.map(([t, p], i) => (
+            <li data-reveal data-reveal-delay={i * 80}>
+              <span class="step-num">//0{i + 1}</span>
+              <h3 {...tr(t)}>{t.pl}</h3>
+              <p {...tr(p)}>{p.pl}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+    <div class="divider" aria-hidden="true"></div>
+
+    <section class="sec">
+      <div class="sec-inner is-grey sec-pad">
+        <div class="sec-head is-center">
+          <span class="kicker is-white" {...tr(T.cmpK)}>{T.cmpK.pl}</span>
+          <h2 class="h-sec is-center" {...tr(T.cmpH)}>{T.cmpH.pl}</h2>
+        </div>
+        <div class="sub-cmp" role="table">
+          <div class="sub-cmp-row is-head" role="row">
+            <span role="columnheader"></span>
+            <span role="columnheader" {...tr(T.cmpOnce)}>{T.cmpOnce.pl}</span>
+            <span role="columnheader" class="is-sub" {...tr(T.cmpSub)}>{T.cmpSub.pl}</span>
+          </div>
+          {cmp.map(([k, a, b]) => (
+            <div class="sub-cmp-row" role="row">
+              <span role="rowheader" {...tr(k)}>{k.pl}</span>
+              <span role="cell" {...tr(a)}>{a.pl}</span>
+              <span role="cell" class="is-sub" {...tr(b)}>{b.pl}</span>
+            </div>
+          ))}
+        </div>
+        <p class="sub-note"><span {...tr(T.cmpNote)}>{T.cmpNote.pl}</span> <a href="/uslugi/strony-internetowe/" {...tr(T.cmpLink)}>{T.cmpLink.pl}</a>.</p>
+      </div>
+    </section>
+    <div class="divider" aria-hidden="true"></div>
+
+    <section class="sec">
+      <div class="sec-inner sec-pad sub-fair">
+        <span class="kicker" {...tr(T.fairK)}>{T.fairK.pl}</span>
+        <h2 class="h-sec is-center" {...tr(T.fairH)}>{T.fairH.pl}</h2>
+        <p class="lead" {...tr(T.fairP)}>{T.fairP.pl}</p>
+        <a class="btn btn-dark with-icon" href="#contact" data-offer-source="abonament" data-brief="brief.sub"><span class="btn-ico" set:html={arrow} /><span {...tr(T.ctaStart)}>{T.ctaStart.pl}</span></a>
+      </div>
+    </section>
+    <div class="divider" aria-hidden="true"></div>
+
+    <section class="sec" id="faq">
+      <div class="sec-inner sec-pad">
+        <div class="sec-head is-center">
+          <span class="kicker" {...tr(T.faqK)}>{T.faqK.pl}</span>
+          <h2 class="h-sec is-center" {...tr(T.faqH)}>{T.faqH.pl}</h2>
+        </div>
+        <div class="faq-list">
+          {FAQ.map((f, i) => (
+            <details class="faq-item" open={i === 0}>
+              <summary><span {...tr(f.q)}>{f.q.pl}</span><span class="faq-plus" aria-hidden="true"></span></summary>
+              <p {...tr(f.a)}>{f.a.pl}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  </main>
+  <SiteFooter services={services} settings={settings} />
+  <script>
+    import { mountShell } from '../lib/shell';
+    mountShell();
+  </script>
+</Base>

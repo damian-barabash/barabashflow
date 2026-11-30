@@ -9,8 +9,8 @@ import { fetchSettings, fetchServices } from '../../lib/content';
 import { SITE, PERSON_ID, ORG_ID } from '../../lib/site';
 
 const [posts, settings, services] = await Promise.all([fetchPostList(), fetchSettings(), fetchServices()]);
-const title = 'Blog — BarabashFlow | strony internetowe, platformy, SEO';
-const description = 'Blog studia BarabashFlow: praktycznie o stronach internetowych, platformach, sklepach online i SEO dla firm. Ceny, technologie, porady — bez żargonu.';
+const title = 'Blog o stronach internetowych, sklepach i SEO | BarabashFlow';
+const description = 'Ile kosztuje strona, jak wybrać wykonawcę, co daje SEO: praktyczne poradniki dla firm pisane przez web developera. Konkretne ceny i przykłady, bez żargonu.';
 const blogLd = { '@context': 'https://schema.org', '@type': 'Blog', '@id': `${SITE}/blog/#blog`, name: 'Blog BarabashFlow', url: `${SITE}/blog/`, description, inLanguage: 'pl', publisher: { '@id': ORG_ID }, author: { '@id': PERSON_ID } };
 ---
 <Base title={title} description={description} jsonLd={[blogLd]}>

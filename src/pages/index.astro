@@ -12,6 +12,8 @@ import FaqList from '../components/FaqList.astro';
 import BlogCard from '../components/BlogCard.astro';
 import ServiceCard from '../components/ServiceCard.astro';
 import Estimator from '../components/Estimator.astro';
+import AbonamentBanner from '../components/AbonamentBanner.astro';
+import { SUB_FROM } from '../lib/abonament';
 import { buildConfig } from '../lib/estimate-model';
 import { mediaUrl } from '../lib/supabase';
 import { fetchSettings, fetchServices, fetchProjects, fetchFaq, s, lm, lmRow, projectCover, categoryLm, firstSentence, type Project } from '../lib/content';
@@ -38,8 +40,9 @@ const heroCaseSlug = settings.hero_case?.value_meta?.slug;
 const heroCase = projects.find((p) => p.slug === heroCaseSlug && p.challenge_pl) || featured.find((p) => p.challenge_pl) || projects.find((p) => p.challenge_pl);
 const heroCaseThumb = heroCase ? projectCover(heroCase) : null;
 
-const title = 'Strony, sklepy i platformy — Warszawa | BarabashFlow';
-const description = 'BarabashFlow, Warszawa: tworzenie stron internetowych, sklepów i platform na zamówienie. Kod na miarę, własny CMS, wycena projektu w 24 h — bez szablonów.';
+const title = `Tworzenie stron internetowych od ${SUB_FROM} zł/mies. | BarabashFlow`;
+const sitePrice = services.find((sv) => sv.slug === 'strony-internetowe')?.price_from || 'od 3 500 zł';
+const description = `Strony internetowe, sklepy i platformy na zamówienie, Warszawa. Zakup ${sitePrice} albo abonament od ${SUB_FROM} zł/mies. z opieką. Bez szablonów, wycena w 24 h.`;
 const heroSub = s(settings, 'hero_subtitle', 'pl', 'Kod na miarę, własny panel CMS i wycena projektu w 24 h.');
 const heroSubShort = { pl: firstSentence(heroSub) || heroSub, en: firstSentence(s(settings, 'hero_subtitle', 'en')) || heroSub, ru: firstSentence(s(settings, 'hero_subtitle', 'ru')) || heroSub };
 const BUILT = new Date().toISOString().slice(0, 10);
@@ -258,6 +261,9 @@ const tagOf = (p: Project) => ({
         </div>
       </section>
       <div class="divider" aria-hidden="true"></div>
+
+      <!-- ── SUBSCRIPTION (new product) ───────────────────────────────── -->
+      <AbonamentBanner />
 
       <!-- ── APPROACH ─────────────────────────────────────────────────── -->
       <section class="sec">

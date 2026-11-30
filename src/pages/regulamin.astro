@@ -6,11 +6,12 @@ import Base from '../layouts/Base.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import Arrows from '../components/Arrows.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import { SUB_MIN_MONTHS, SUB_BUYOUT_12, SUB_BUYOUT_24, zl } from '../lib/abonament';
 import { fetchSettings, fetchServices } from '../lib/content';
 import { SITE, AUTHOR_NAME, EMAIL, ORG_ID } from '../lib/site';
 
 const [settings, services] = await Promise.all([fetchSettings(), fetchServices()]);
-const UPDATED = '2026-09-12';
+const UPDATED = '2026-11-30';
 const title = 'Regulamin usług — BarabashFlow';
 const description = 'Regulamin współpracy z BarabashFlow: zakres usług, wycena i umowa, płatności etapami, prawa do kodu, odstąpienie, zwroty zaliczki, reklamacje i gwarancja.';
 const pageLd = { '@context': 'https://schema.org', '@type': 'WebPage', '@id': `${SITE}/regulamin/#page`, url: `${SITE}/regulamin/`, name: 'Regulamin usług', description, inLanguage: 'pl', dateModified: UPDATED, publisher: { '@id': ORG_ID } };
@@ -22,7 +23,7 @@ const pageLd = { '@context': 'https://schema.org', '@type': 'WebPage', '@id': `$
       <div class="sec-inner page-head">
         <Arrows />
         <nav class="crumbs" aria-label="Breadcrumb"><a href="/">BarabashFlow</a><span>/</span><span>Regulamin</span></nav>
-        <span class="kicker">Dokument · aktualizacja <time datetime={UPDATED}>12 września 2026</time></span>
+        <span class="kicker">Dokument · aktualizacja <time datetime={UPDATED}>30 listopada 2026</time></span>
         <h1>Regulamin świadczenia usług</h1>
         <p class="lead">Zasady współpracy przy projektowaniu i wdrażaniu stron internetowych, sklepów, platform i aplikacji webowych. Szczegóły każdego projektu (zakres, cena, terminy) ustala indywidualna oferta — w razie rozbieżności oferta ma pierwszeństwo.</p>
       </div>
@@ -80,7 +81,17 @@ const pageLd = { '@context': 'https://schema.org', '@type': 'WebPage', '@id': `$
           <h2>9. Dane osobowe</h2>
           <p>Zasady przetwarzania danych opisuje <a href="/polityka-prywatnosci/">Polityka prywatności</a>. W ramach projektu usługodawca może przetwarzać dane w imieniu klienta na podstawie odrębnej umowy powierzenia.</p>
 
-          <h2>10. Postanowienia końcowe</h2>
+          <h2 id="abonament">10. Strona w abonamencie</h2>
+          <ul>
+            <li><a href="/strona-w-abonamencie/">Strona w abonamencie</a> to usługa, w której usługodawca projektuje, wdraża i utrzymuje stronę (hosting, certyfikat SSL, kopie zapasowe, aktualizacje, zmiany treści do 1 godziny pracy miesięcznie) w zamian za stałą opłatę miesięczną wskazaną w ofercie. Opłaty wdrożeniowej nie ma.</li>
+            <li>Umowa zawierana jest na czas nieokreślony z okresem minimalnym {SUB_MIN_MONTHS} miesięcy. Po tym okresie każda ze stron może ją wypowiedzieć ze skutkiem na koniec opłaconego miesiąca. Abonament płatny jest z góry za każdy miesiąc.</li>
+            <li>W trakcie abonamentu klient korzysta ze strony na podstawie licencji; autorskie prawa majątkowe do projektu i kodu (pkt 6) przechodzą na klienta z chwilą wykupu: po {SUB_MIN_MONTHS} opłaconych miesiącach za {zl(SUB_BUYOUT_12)} zł netto, a po 24 opłaconych miesiącach za {SUB_BUYOUT_24} zł.</li>
+            <li>Domena jest rejestrowana na klienta i przez niego opłacana; pozostaje jego własnością niezależnie od umowy. Treści dostarczone przez klienta pozostają jego własnością.</li>
+            <li>Jeżeli faktura pozostaje nieopłacona 7 dni po terminie, mimo przypomnienia, strona zostaje wyłączona do czasu uregulowania należności. Kopia strony jest przechowywana przez 30 dni od wyłączenia.</li>
+            <li>Prace wykraczające poza zakres abonamentu (nowe funkcje, przebudowa, dodatkowe wersje językowe) są wyceniane osobno przed rozpoczęciem.</li>
+          </ul>
+
+          <h2>11. Postanowienia końcowe</h2>
           <p>Regulamin obowiązuje od daty wskazanej u góry dokumentu; zmiany nie dotyczą projektów w toku. W sprawach nieuregulowanych stosuje się prawo polskie. Spory rozstrzyga sąd właściwy dla siedziby usługodawcy, a w przypadku konsumentów — sąd właściwy według przepisów ogólnych.</p>
 
           <p class="meta">Zobacz też: <a href="/polityka-prywatnosci/">Polityka prywatności</a> · <a href="/zasady-redakcyjne/">Zasady redakcyjne</a> · <a href="/kontakt/">Kontakt</a></p>

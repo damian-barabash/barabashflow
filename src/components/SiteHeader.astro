@@ -1,13 +1,15 @@
 ---
 // Sticky white header: brand | nav | lang + CTA. Burger under 1024px.
 export interface Props {
-  active?: 'home' | 'services' | 'projects' | 'blog' | 'about' | 'contact' | 'privacy' | 'none';
+  active?: 'home' | 'sub' | 'services' | 'projects' | 'blog' | 'about' | 'contact' | 'privacy' | 'none';
 }
 import { EMAIL } from '../lib/site';
+import { T, tr, SUB_URL } from '../lib/abonament';
 const { active = 'none' } = Astro.props;
-const items: { key: Props['active']; href: string; label: string; i18n: string }[] = [
+const items: { key: Props['active']; href: string; label: string; i18n: string; isNew?: boolean }[] = [
   { key: 'home', href: '/', label: 'Strona główna', i18n: 'nav.home' },
   { key: 'services', href: '/uslugi/', label: 'Usługi', i18n: 'nav.services' },
+  { key: 'sub', href: SUB_URL, label: T.navLabel.pl, i18n: '', isNew: true },
   { key: 'projects', href: '/projekty/', label: 'Projekty', i18n: 'nav.projects' },
   { key: 'blog', href: '/blog/', label: 'Blog', i18n: 'nav.blog' },
   { key: 'about', href: '/o-mnie/', label: 'O mnie', i18n: 'nav.about' },
@@ -22,7 +24,7 @@ const items: { key: Props['active']; href: string; label: string; i18n: string }
     </a>
     <nav class="site-nav" aria-label="Nawigacja">
       {items.map((it, i) => (
-        <a href={it.href} aria-current={active === it.key ? 'page' : undefined} style={`--i:${i}`}><span class="ni" aria-hidden="true">0{i + 1}</span><span class="nl" data-i18n={it.i18n}>{it.label}</span></a>
+        <a href={it.href} aria-current={active === it.key ? 'page' : undefined} style={`--i:${i}`}><span class="ni" aria-hidden="true">0{i + 1}</span>{it.isNew ? <span class="nl" {...tr(T.navLabel)}>{it.label}</span> : <span class="nl" data-i18n={it.i18n}>{it.label}</span>}{it.isNew && <em class="nav-new" aria-hidden="true">new</em>}</a>
       ))}
       <div class="nav-extra" style={`--i:${items.length}`}>
         <a class="nav-mail" href={`mailto:${EMAIL}`}>{EMAIL}</a>

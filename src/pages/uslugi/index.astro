@@ -5,12 +5,15 @@ import Arrows from '../../components/Arrows.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
 import FaqList from '../../components/FaqList.astro';
 import ServiceCard from '../../components/ServiceCard.astro';
+import AbonamentBanner from '../../components/AbonamentBanner.astro';
+import { SUB_FROM } from '../../lib/abonament';
 import { fetchSettings, fetchServices, fetchFaq, lmRow, s, lm } from '../../lib/content';
 import { SITE } from '../../lib/site';
 
 const [settings, services, faq] = await Promise.all([fetchSettings(), fetchServices(), fetchFaq('home')]);
-const title = 'Usługi: strony, sklepy, platformy, CMS | BarabashFlow';
-const description = 'Tworzenie stron internetowych, sklepów online, platform i aplikacji webowych, panele CMS, SEO i opieka. Kod na miarę, wycena w 24 h — BarabashFlow, Warszawa.';
+const priceOf = (slug: string, fb: string) => services.find((sv) => sv.slug === slug)?.price_from || fb;
+const title = `Cennik: strony ${priceOf('strony-internetowe', 'od 3 500 zł')}, sklepy ${priceOf('sklepy-internetowe', 'od 8 000 zł')} | BarabashFlow`;
+const description = `Ile kosztuje strona? Strony ${priceOf('strony-internetowe', 'od 3 500 zł')}, sklepy ${priceOf('sklepy-internetowe', 'od 8 000 zł')}, platformy ${priceOf('platformy-i-aplikacje', 'od 15 000 zł')}, abonament od ${SUB_FROM} zł/mies. Wycena w 24 h.`;
 const crumbsLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
   { '@type': 'ListItem', position: 1, name: 'BarabashFlow', item: SITE + '/' },
   { '@type': 'ListItem', position: 2, name: 'Usługi', item: SITE + '/uslugi/' },
@@ -38,6 +41,7 @@ const listLd = { '@context': 'https://schema.org', '@type': 'ItemList', itemList
       </div>
     </section>
     <div class="divider" aria-hidden="true"></div>
+    <AbonamentBanner />
     {faq.length > 0 && (
       <section class="sec">
         <div class="sec-inner sec-pad">

@@ -27,6 +27,7 @@ export function mountShell() {
   setupCookieNotice();
   setupScrollTop();
   setupMascot();
+  setupPromo();
   setupTabAway();
   trackPageView();
 }
@@ -400,6 +401,48 @@ function setupMascot() {
     requestAnimationFrame(() => requestAnimationFrame(() => stageDone.classList.add('is-in')));
     try { sessionStorage.setItem(KEY, '1'); } catch {}
   });
+}
+
+// ── promo pop-up (subscription product) ─────────────────────────────────────
+// Opens 15 s into the visit (the clock is shared by all pages of the session),
+// never on the product page itself, the contact / personal-offer pages or the
+// legal pages, and never on top of the menu, the showreel, the receipt or
+// while the visitor is typing. Closing it (×, Esc, click outside, "Nie teraz")
+// keeps it away for 3 days; following the button for 30.
+function setupPromo() {
+  const el = document.getElementById('promo');
+  if (!el) return;
+  if (/^\/(strona-w-abonamencie|kontakt|oferta|regulamin|polityka-prywatnosci|zasady-redakcyjne)\/?$/.test(location.pathname)) return;
+  const KEY = 'bf:promo-sub';
+  const DAY = 86400000;
+  try { if (Date.now() < Number(localStorage.getItem(KEY) || 0)) return; } catch {}
+  let start = Date.now();
+  try {
+    const s0 = Number(sessionStorage.getItem('bf:visit-start'));
+    if (s0) start = s0; else sessionStorage.setItem('bf:visit-start', String(start));
+  } catch {}
+  const snooze = (days: number) => { try { localStorage.setItem(KEY, String(Date.now() + days * DAY)); } catch {} };
+  const busy = () => !!document.querySelector('.site-header.menu-open, .rcp, .reel:not([hidden]), .lb:not([hidden]), .mascot.is-open')
+    || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.hidden;
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+  const close = () => {
+    el.classList.remove('is-in');
+    window.removeEventListener('keydown', onKey);
+    setTimeout(() => { el.hidden = true; }, 350);
+  };
+  const open = () => {
+    if (busy()) { setTimeout(open, 4000); return; }
+    snooze(3);
+    el.hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-in')));
+    window.addEventListener('keydown', onKey);
+  };
+  el.addEventListener('click', (e) => {
+    const tEl = e.target as HTMLElement;
+    if (tEl === el || tEl.closest('[data-promo-close]')) close();
+    else if (tEl.closest('[data-promo-cta]')) snooze(30);
+  });
+  setTimeout(open, Math.max(1200, 15000 - (Date.now() - start)));
 }
 
 // ── tab-away title ──────────────────────────────────────────────────────────
