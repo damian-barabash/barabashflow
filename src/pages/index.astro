@@ -137,13 +137,16 @@ const tagOf = (p: Project) => ({
               )}
             </div>
             <div class="hero-visual" aria-hidden="true">
-              <span class="hero-word" {...lm(settings, 'hero_word_a')}>{s(settings, 'hero_word_a', 'pl', 'TWORZYMY')}</span>
-              <div class="hero-logo-card">
-                <div id="hero-logo" aria-label="Logo 3D BarabashFlow — przeciągnij, aby obrócić">
-                  <div class="hero-logo-fallback"><img src="/assets/img/logo.png" alt="" width="326" height="402" /></div>
+              <div class="hero-emblem-stack">
+                <span class="hero-word is-back" {...lm(settings, 'hero_word_a')}>{s(settings, 'hero_word_a', 'pl', 'TWORZYMY')}</span>
+                <div class="hero-emblem">
+                  <span class="he-shadow"></span>
+                  <img src="/assets/img/hero-emblem-880.webp" srcset="/assets/img/hero-emblem-480.webp 480w, /assets/img/hero-emblem-880.webp 880w" sizes="(max-width: 760px) 52vw, 340px" alt="" width="880" height="1287" fetchpriority="high" decoding="async" />
                 </div>
+                <span class="hero-word is-front" {...lm(settings, 'hero_word_b')}>{s(settings, 'hero_word_b', 'pl', 'STRONY')}</span>
+                <span class="he-tag is-a" aria-hidden="true">■ kod na miarę</span>
+                <span class="he-tag is-b" aria-hidden="true">PL · EN · RU</span>
               </div>
-              <span class="hero-word" {...lm(settings, 'hero_word_b')}>{s(settings, 'hero_word_b', 'pl', 'STRONY')}</span>
               <div class="hw hw-live" style="--d:1">
                 <div class="hw-bar"><i></i><i></i><i></i><span class="hw-url">{liveShots[0]?.host}</span><em class="hw-dot" data-i18n="hw.live">live</em></div>
                 <div class="hw-shots">{liveShots.map((ls, i) => <img src={i === 0 ? ls.src : undefined} data-src={ls.src} data-host={ls.host} alt="" class={i === 0 ? 'is-on' : ''} width="320" height="200" decoding="async" />)}</div>
@@ -397,7 +400,6 @@ const tagOf = (p: Project) => ({
 
   <script>
     import { mountShell } from '../lib/shell';
-    import { mountLogo3D } from '../lib/logo3d';
     import { setupProjectReel } from '../lib/reel';
     import { setupHeroWidgets, setupReel, setupReelInline } from '../lib/fx';
     mountShell();
@@ -405,8 +407,5 @@ const tagOf = (p: Project) => ({
     setupReel();
     setupReelInline();
     setupProjectReel();
-    // 3D mark after first paint — three.js is a separate lazy chunk.
-    if ('requestIdleCallback' in window) (window as any).requestIdleCallback(() => mountLogo3D(), { timeout: 1200 });
-    else setTimeout(() => mountLogo3D(), 300);
   </script>
 </Base>
