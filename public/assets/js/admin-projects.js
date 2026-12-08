@@ -3,12 +3,16 @@
 // first = cover unless cover_path is set; case-study fields (client, year,
 // services, stack, results, tagline, long body); PL-first with AI fill of
 // EN/RU on save.
-import { sb, $, $$, state, banner, escapeHtml, attr, mediaUrl, uploadImage, removeMedia, pickFile, autoTranslateRow, trio, readForm, ask, slugify, swapList, invalid } from './admin-core.js?v=2026-11-20a';
+import { sb, $, $$, state, banner, escapeHtml, attr, mediaUrl, uploadImage, removeMedia, pickFile, autoTranslateRow, trio, readForm, ask, slugify, swapList, invalid } from './admin-core.js?v=2026-12-08a';
 
 const CATS = [['site', 'Strona'], ['shop', 'Sklep'], ['platform', 'Platforma'], ['app', 'Aplikacja'], ['panel', 'Panel'], ['other', 'Inne']];
 const CAT_LABEL = { site: ['Strona', 'Website', 'Сайт'], shop: ['Sklep', 'Store', 'Магазин'], platform: ['Platforma', 'Platform', 'Платформа'], app: ['Aplikacja', 'App', 'Приложение'], panel: ['Panel', 'Panel', 'Панель'], other: ['Projekt', 'Project', 'Проект'] };
 
 const P = { selectedId: null, draft: null, photos: [], filter: '' };
+// Home page "Wybrane realizacje" = ordered ids in site_settings.home_projects.
+// The panel above the list owns it (and keeps projects.is_featured in sync).
+const H = { ids: [], saved: '[]', loaded: false };
+const homeDirty = () => JSON.stringify(H.ids) !== H.saved;
 
 export async function loadProjects() {
   const [{ data: projects, error }, { data: photos }] = await Promise.all([
@@ -17,6 +21,14 @@ export async function loadProjects() {
   ]);
   if (error) { console.error(error); banner(error.message, 'error'); }
   state.projects = projects || [];
+  if (!H.loaded || !homeDirty()) {
+    const { data: hp, error: hpErr } = await sb.from('site_settings').select('value_meta').eq('key', 'home_projects').maybeSingle();
+    if (hpErr) banner(`Nie wczytano wyboru strony głównej: ${hpErr.message}`, 'error');
+    const ids = (hp?.value_meta?.ids || []).filter((id) => state.projects.some((p) => p.id === id));
+    H.ids = ids.length || hp ? ids : state.projects.filter((p) => p.is_featured && p.is_published).map((p) => p.id);
+    H.saved = JSON.stringify(hp ? ids : []);
+    H.loaded = true;
+  }
   state.photosByProject.clear();
   for (const ph of photos || []) {
     if (!state.photosByProject.has(ph.project_id)) state.photosByProject.set(ph.project_id, []);
@@ -27,7 +39,14 @@ export async function loadProjects() {
 export function bindProjectsUI() {
   $('#pr-new')?.addEventListener('click', () => openEditor(null));
   $('#pr-search')?.addEventListener('input', (e) => { P.filter = e.target.value.toLowerCase(); renderProjectList(); });
+  $('#pr-home')?.addEventListener('click', onHomeClick);
+  $('#pr-home')?.addEventListener('change', (e) => {
+    if (e.target.id === 'hp-add' && e.target.value) { toggleHome(e.target.value, true); }
+  });
+  window.addEventListener('beforeunload', (e) => { if (homeDirty()) { e.preventDefault(); e.returnValue = ''; } });
   $('#pr-list')?.addEventListener('click', async (e) => {
+    const star = e.target.closest('[data-home]');
+    if (star) { e.stopPropagation(); toggleHome(star.dataset.home); return; }
     const move = e.target.closest('[data-move]');
     if (move) { e.stopPropagation(); await moveProject(move.dataset.id, Number(move.dataset.move)); return; }
     const row = e.target.closest('[data-id]');
@@ -35,7 +54,112 @@ export function bindProjectsUI() {
   });
 }
 
+function homeBadge(p) {
+  const n = H.ids.indexOf(p.id);
+  return n >= 0
+    ? `<button type="button" class="pill lime home-star" data-home="${p.id}" title="Na stronie głównej (pozycja ${n + 1}) — kliknij, aby usunąć">★ ${n + 1}</button>`
+    : (p.is_published ? `<button type="button" class="pill home-star is-off" data-home="${p.id}" title="Dodaj na stronę główną">☆</button>` : '');
+}
+
+// ── Home page panel ─────────────────────────────────────────────────────────
+export function renderHomePanel() {
+  const box = $('#pr-home'); if (!box) return;
+  const byId = new Map(state.projects.map((p) => [p.id, p]));
+  const items = H.ids.map((id) => byId.get(id)).filter(Boolean);
+  const rest = state.projects.filter((p) => p.is_published && !H.ids.includes(p.id));
+  const dirty = homeDirty();
+  box.classList.toggle('is-dirty', dirty);
+  box.innerHTML = `
+    <div class="hp-head">
+      <div>
+        <span class="section-title">Strona główna · Wybrane realizacje</span>
+        <p class="hp-sub">Te projekty, w tej kolejności, widać na stronie głównej. Najlepiej 4–8. Gwiazdka ★ w liście poniżej robi to samo.</p>
+      </div>
+      <div class="hp-actions">
+        <span class="hp-state">${dirty ? '● Niezapisane zmiany' : (H.publishedAt ? `✓ Opublikowano ${H.publishedAt} · strona odświeży się za 3–5 min` : '✓ Zapisane')}</span>
+        <button class="btn primary" id="hp-save" ${dirty ? '' : 'disabled'}>Zapisz i opublikuj</button>
+      </div>
+    </div>
+    <ol class="hp-list">
+      ${items.length ? items.map((p, i) => {
+        const cover = p.cover_path || state.photosByProject.get(p.id)?.[0]?.storage_path;
+        return `<li class="hp-item${p.is_published ? '' : ' is-off'}" data-hp="${p.id}">
+          <span class="hp-n">${String(i + 1).padStart(2, '0')}</span>
+          <span class="hp-thumb" style="${cover ? `background-image:url('${mediaUrl(cover)}')` : ''}"></span>
+          <span class="hp-t">${escapeHtml(p.title_pl)}${p.is_published ? '' : ' <span class="pill">ukryty — nie pokaże się</span>'}</span>
+          <span class="hp-btns">
+            <button class="icon-btn mini" data-hp-move="-1" data-id="${p.id}" title="Wcześniej" ${i === 0 ? 'disabled' : ''}>↑</button>
+            <button class="icon-btn mini" data-hp-move="1" data-id="${p.id}" title="Później" ${i === items.length - 1 ? 'disabled' : ''}>↓</button>
+            <button class="icon-btn mini" data-hp-del="${p.id}" title="Usuń ze strony głównej">×</button>
+          </span>
+        </li>`;
+      }).join('') : '<li class="hp-empty">Nic nie wybrano — strona główna pokaże 6 pierwszych projektów z listy.</li>'}
+    </ol>
+    <div class="hp-add">
+      <select id="hp-add" ${rest.length ? '' : 'disabled'}>
+        <option value="">+ Dodaj projekt na stronę główną…</option>
+        ${rest.map((p) => `<option value="${p.id}">${escapeHtml(p.title_pl)}${p.client ? ' · ' + escapeHtml(p.client) : ''}</option>`).join('')}
+      </select>
+      ${items.length > 8 ? '<span class="hp-warn">Dużo pozycji — sekcja będzie długa, zalecane maks. 8.</span>' : ''}
+    </div>`;
+}
+
+function homeChanged() {
+  H.publishedAt = null;
+  renderHomePanel();
+  renderProjectList();
+  const chk = $('#pr-home-check');
+  if (chk && P.draft?.id) chk.checked = H.ids.includes(P.draft.id);
+}
+
+function toggleHome(id, forceOn) {
+  const i = H.ids.indexOf(id);
+  if (i >= 0 && !forceOn) H.ids.splice(i, 1);
+  else if (i < 0) H.ids.push(id);
+  homeChanged();
+}
+
+async function onHomeClick(e) {
+  const mv = e.target.closest('[data-hp-move]');
+  if (mv) {
+    const i = H.ids.indexOf(mv.dataset.id), j = i + Number(mv.dataset.hpMove);
+    if (i < 0 || j < 0 || j >= H.ids.length) return;
+    [H.ids[i], H.ids[j]] = [H.ids[j], H.ids[i]];
+    homeChanged(); return;
+  }
+  const del = e.target.closest('[data-hp-del]');
+  if (del) { toggleHome(del.dataset.hpDel); return; }
+  if (e.target.closest('#hp-save')) await saveHome();
+}
+
+async function saveHome() {
+  banner('Zapisuję wybór strony głównej…', null);
+  try {
+    const ids = [...H.ids];
+    const { error } = await sb.from('site_settings').upsert({ key: 'home_projects', value_meta: { ids } }, { onConflict: 'key' });
+    if (error) throw error;
+    // keep the legacy flag in sync (★ in other places, fallback on the site)
+    const off = state.projects.filter((p) => p.is_featured && !ids.includes(p.id)).map((p) => p.id);
+    const on = state.projects.filter((p) => !p.is_featured && ids.includes(p.id)).map((p) => p.id);
+    if (off.length) { const { error: e1 } = await sb.from('projects').update({ is_featured: false }).in('id', off); if (e1) throw e1; }
+    if (on.length) { const { error: e2 } = await sb.from('projects').update({ is_featured: true }).in('id', on); if (e2) throw e2; }
+    state.projects.forEach((p) => { p.is_featured = ids.includes(p.id); });
+    H.saved = JSON.stringify(ids);
+    banner('Publikuję stronę…', null);
+    const { data, error: rbErr } = await sb.rpc('site_rebuild', { p_reason: 'admin: strona główna' });
+    if (rbErr || !data?.ok) {
+      renderHomePanel();
+      banner(`Zapisano, ale przebudowa strony nie ruszyła: ${rbErr?.message || data?.error || 'nieznany błąd'}. Spróbuj „Przebuduj stronę” w zakładce Blog.`, 'error');
+      return;
+    }
+    H.publishedAt = new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+    renderHomePanel();
+    banner('Zapisano. Strona główna odświeży się za ok. 3–5 min', 'ok');
+  } catch (err) { console.error(err); banner(err.message || 'Błąd zapisu', 'error'); }
+}
+
 export function renderProjectList() {
+  renderHomePanel();
   const list = $('#pr-list'); if (!list) return;
   $('#projects-count').textContent = state.projects.length ? String(state.projects.length) : '';
   const items = state.projects.filter((p) => !P.filter || `${p.title_pl} ${p.client || ''} ${p.slug}`.toLowerCase().includes(P.filter));
@@ -44,7 +168,7 @@ export function renderProjectList() {
     return `<div class="lrow${p.id === P.selectedId ? ' is-active' : ''}${p.is_published ? '' : ' is-off'}" data-id="${p.id}">
       <div class="lrow-thumb" style="${cover ? `background-image:url('${mediaUrl(cover)}')` : ''}"></div>
       <div class="lrow-main">
-        <div class="lrow-title">${escapeHtml(p.title_pl)} ${p.is_featured ? '<span class="pill lime" title="Wyróżniony na stronie głównej">★</span>' : ''}${p.is_published ? '' : '<span class="pill">ukryty</span>'}</div>
+        <div class="lrow-title">${escapeHtml(p.title_pl)} ${homeBadge(p)}${p.is_published ? '' : '<span class="pill">ukryty</span>'}</div>
         <div class="lrow-meta">${escapeHtml(p.category_pl || CAT_LABEL[p.category_key]?.[0] || '')}${p.client ? ' · ' + escapeHtml(p.client) : ''}${p.year ? ' · ' + p.year : ''}</div>
       </div>
       <div class="lrow-actions">
@@ -116,12 +240,12 @@ export function openEditor(id) {
       </div>
       <div class="row-2">
         <label class="check"><input type="checkbox" data-f="is_published" ${d.is_published ? 'checked' : ''} /> Opublikowany na stronie</label>
-        <label class="check"><input type="checkbox" data-f="is_featured" ${d.is_featured ? 'checked' : ''} /> Wyróżniony na stronie głównej (max 4)</label>
+        <label class="check"><input type="checkbox" id="pr-home-check" ${d.id && H.ids.includes(d.id) ? 'checked' : ''} ${d.id ? '' : 'disabled'} /> Na stronie głównej${d.id ? ' (kolejność — panel u góry)' : ' (dostępne po zapisaniu)'}</label>
       </div>
     </div>
 
     <div class="section">
-      <div class="section-head"><span class="section-title">Zadanie klienta i opinia</span><span class="section-aside">zadanie — nad technologiami na stronie projektu i w hero (jeśli wybrany w Strona)</span></div>
+      <div class="section-head"><span class="section-title">Zadanie klienta i opinia</span><span class="section-aside">zadanie — nad technologiami na stronie projektu i w sekcji realizacji na głównej</span></div>
       <div class="field"><label class="field-label">Zadanie klienta — 1–2 zdania: czego potrzebował biznes</label>${trio('challenge', d, { textarea: true, rows: 3, placeholder: 'Jeden serwis dla salonu, który prowadzi klienta do umówienia wizyty i jazdy próbnej…' })}</div>
       <div class="field"><label class="field-label">Opinia klienta (tylko prawdziwa, za zgodą — pusta = blok ukryty)</label>${trio('testimonial', d, { textarea: true, rows: 3 })}</div>
       <div class="field"><label class="field-label">Autor opinii</label><input data-f="testimonial_author" value="${attr(d.testimonial_author)}" placeholder="np. Jan Kowalski, dyrektor salonu" /></div>
@@ -162,6 +286,11 @@ export function openEditor(id) {
       <button class="btn primary" id="pr-save">Zapisz</button>
     </div>`;
 
+  host.querySelector('#pr-home-check')?.addEventListener('change', (e) => {
+    if (!d.id || e.target.checked === H.ids.includes(d.id)) return;
+    toggleHome(d.id);
+    $('#pr-home')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
   // live title
   host.querySelector('[data-f="title"][data-l="pl"]').addEventListener('input', (e) => { $('#pr-title-head').textContent = e.target.value || 'Bez tytułu'; });
   host.querySelector('[data-f="category_key"]').addEventListener('change', (e) => {
@@ -283,7 +412,6 @@ function collectDraft() {
   P.draft.stack = P.draft.stack || [];
   syncResults();
   P.draft.is_published = !!host.querySelector('[data-f="is_published"]').checked;
-  P.draft.is_featured = !!host.querySelector('[data-f="is_featured"]').checked;
   if (!P.draft.slug) P.draft.slug = slugify(P.draft.title_pl);
 }
 
@@ -317,7 +445,7 @@ async function saveProject() {
       testimonial_pl: d.testimonial_pl || null, testimonial_en: d.testimonial_en || null, testimonial_ru: d.testimonial_ru || null, testimonial_author: d.testimonial_author || null,
       url: d.url || null, client: d.client || null, year: d.year || null, services: d.services, stack: d.stack,
       results: d.results.filter((r) => r.value), accent_color: d.accent_color || null,
-      sort_order: d.sort_order ?? 0, is_published: !!d.is_published, is_featured: !!d.is_featured, cover_path: d.cover_path || null,
+      sort_order: d.sort_order ?? 0, is_published: !!d.is_published, cover_path: d.cover_path || null,
     };
     let id = d.id;
     if (id) { const { error } = await sb.from('projects').update(payload).eq('id', id); if (error) throw error; }

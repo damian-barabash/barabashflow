@@ -12,6 +12,7 @@ export interface Props { services?: Service[]; settings?: Settings; contact?: bo
 const { services = [], settings = {}, contact = true, cta = true } = Astro.props;
 const year = new Date().getFullYear();
 const availability = s(settings, 'availability', 'pl', '');
+import QuoteModal from './QuoteModal.astro';
 ---
 <footer class="site-footer">
   {cta && (
@@ -105,6 +106,7 @@ const availability = s(settings, 'availability', 'pl', '');
     </div>
   </div>
 
+  <QuoteModal />
   <aside class="mascot" id="mascot" aria-live="polite" hidden>
     <button class="mascot-fab" type="button" data-mascot-open aria-label="Zapytaj maskotkę">
       <img src="/assets/img/maskot.png" alt="" width="44" height="44" />

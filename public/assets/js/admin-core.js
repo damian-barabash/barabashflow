@@ -2,7 +2,7 @@
 // storage upload (WebP downscale), AI translation, HTML escaping, dates.
 // Every admin module imports from here; nothing here imports the modules.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import { SUPABASE_URL, SUPABASE_ANON_KEY, MEDIA_BUCKET, mediaUrl } from './supabase-config.js?v=2026-11-20a';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, MEDIA_BUCKET, mediaUrl } from './supabase-config.js?v=2026-12-08a';
 
 export { SUPABASE_URL, SUPABASE_ANON_KEY, MEDIA_BUCKET, mediaUrl };
 
@@ -24,7 +24,7 @@ export const state = {
 };
 
 // Toasts, button/card feedback, confirm dialog and list transitions live in admin-fx.
-export { banner, ask, swapList, markExit, invalid } from './admin-fx.js?v=2026-11-20a';
+export { banner, ask, swapList, markExit, invalid } from './admin-fx.js?v=2026-12-08a';
 
 export function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

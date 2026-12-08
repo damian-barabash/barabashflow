@@ -5,6 +5,7 @@
 import { LOCALES, getLocale, setLocale, onLocaleChange, applyDom, t, type Locale } from './i18n';
 import { restInsert } from './supabase';
 import { setupEstimators } from './estimator';
+import { setupQuote } from './quote';
 import { setupPageTransitions, setMenuOrigin, setupServices, setupDotTiles, setupProjectCards, setupCaseMedia } from './fx';
 
 export function mountShell() {
@@ -23,6 +24,7 @@ export function mountShell() {
   setupCaseMedia();
   bindContactForms();
   setupOfferLinks();
+  setupQuote();
   setupEstimators();
   setupCookieNotice();
   setupScrollTop();
@@ -422,7 +424,7 @@ function setupPromo() {
     if (s0) start = s0; else sessionStorage.setItem('bf:visit-start', String(start));
   } catch {}
   const snooze = (days: number) => { try { localStorage.setItem(KEY, String(Date.now() + days * DAY)); } catch {} };
-  const busy = () => !!document.querySelector('.site-header.menu-open, .rcp, .reel:not([hidden]), .lb:not([hidden]), .mascot.is-open')
+  const busy = () => !!document.querySelector('.site-header.menu-open, .rcp, .reel:not([hidden]), .lb:not([hidden]), .mascot.is-open, .qm.is-open')
     || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.hidden;
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
   const close = () => {

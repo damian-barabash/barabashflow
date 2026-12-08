@@ -1,8 +1,8 @@
 // Wiadomości — every enquiry from the site forms (home/footer/kontakt).
 // Read/replied/archive flags, internal note, reply via mail client, one-click
 // "add to CRM" (creates the client + a timeline entry and links the message).
-import { sb, $, $$, banner, escapeHtml, attr, fmtDate, ask, swapList, markExit } from './admin-core.js?v=2026-11-20a';
-import { upsertClientFromMessage, openClient } from './admin-crm.js?v=2026-11-20a';
+import { sb, $, $$, banner, escapeHtml, attr, fmtDate, ask, swapList, markExit } from './admin-core.js?v=2026-12-08a';
+import { upsertClientFromMessage, openClient } from './admin-crm.js?v=2026-12-08a';
 
 const I = { items: [], filter: 'inbox' };
 
@@ -43,7 +43,7 @@ export function renderInbox() {
         <div>
           <div class="msg-name">${m.ref ? `<span class="pill dark">${escapeHtml(m.ref)}</span> ` : ''}${escapeHtml(m.name || '—')} ${m.company ? `<span class="pill">${escapeHtml(m.company)}</span>` : ''} ${m.client_id ? '<span class="pill lime">w CRM</span>' : ''}</div>
           <div class="msg-meta">
-            <a href="mailto:${attr(m.email)}">${escapeHtml(m.email)}</a>${m.phone ? ` · <a href="tel:${attr(m.phone)}">${escapeHtml(m.phone)}</a>` : ''}
+            ${m.email ? `<a href="mailto:${attr(m.email)}">${escapeHtml(m.email)}</a>` : ''}${m.email && m.phone ? ' · ' : ''}${m.phone ? `<a href="tel:${attr(m.phone)}">☎ ${escapeHtml(m.phone)}</a>${m.email ? '' : ' <span class="pill dark">prosi o telefon</span>'}` : ''}
             · ${fmtDate(m.created_at)} · ${escapeHtml(SOURCE_LABEL[m.source] || m.source || '')}${m.page ? ` <span class="soft">${escapeHtml(m.page)}</span>` : ''}
           </div>
         </div>
@@ -52,7 +52,7 @@ export function renderInbox() {
       <div class="msg-body">${escapeHtml(m.message || '')}</div>
       <div class="msg-note"><input data-note="${m.id}" value="${attr(m.admin_note)}" placeholder="Notatka wewnętrzna (Enter = zapis)…" /></div>
       <footer class="msg-actions">
-        <a class="btn small primary" href="mailto:${attr(m.email)}?subject=${encodeURIComponent('Re: ' + (m.service ? m.service + ' — ' : '') + 'BarabashFlow')}" data-act="reply" data-id="${m.id}">Odpowiedz</a>
+        ${m.email ? `<a class="btn small primary" href="mailto:${attr(m.email)}?subject=${encodeURIComponent('Re: ' + (m.service ? m.service + ' — ' : '') + 'BarabashFlow')}" data-act="reply" data-id="${m.id}">Odpowiedz</a>` : `<a class="btn small primary" href="tel:${attr(m.phone)}" data-act="reply" data-id="${m.id}">Zadzwoń</a>`}
         <button class="btn small" data-act="read" data-id="${m.id}">${m.is_read ? 'Nieprzeczytane' : 'Przeczytane'}</button>
         <button class="btn small" data-act="replied" data-id="${m.id}">${m.is_replied ? 'Cofnij „odpowiedziano”' : 'Odpowiedziano'}</button>
         ${m.client_id ? `<button class="btn small" data-act="open-client" data-id="${m.id}">Otwórz w CRM</button>` : `<button class="btn small" data-act="crm" data-id="${m.id}">Dodaj do CRM</button>`}
@@ -74,7 +74,7 @@ async function onAction(e) {
     if (act === 'replied') await patch({ is_replied: !m.is_replied, is_read: true });
     if (act === 'archive') markExit(b.closest('.msg'), 'skip');
     if (act === 'archive') await patch({ is_archived: !m.is_archived, is_read: true });
-    if (act === 'delete') { if (!(await ask(`Usunąć wiadomość od ${m.name || m.email}?\nTego nie da się cofnąć.`))) return; markExit(b.closest('.msg'), 'out'); const { error } = await sb.from('contact_submissions').delete().eq('id', m.id); if (error) throw error; }
+    if (act === 'delete') { if (!(await ask(`Usunąć wiadomość od ${m.name || m.email || m.phone}?\nTego nie da się cofnąć.`))) return; markExit(b.closest('.msg'), 'out'); const { error } = await sb.from('contact_submissions').delete().eq('id', m.id); if (error) throw error; }
     if (act === 'crm') {
       const client = await upsertClientFromMessage(m);
       await patch({ client_id: client.id, is_read: true });

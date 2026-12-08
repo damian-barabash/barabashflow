@@ -3,7 +3,7 @@
 // 10 min). The owner reviews each card: edit subject/body, rewrite with AI,
 // send (Resend from leads_config.from_email, replies land in the CRM card via edge mail-in), skip.
 // Undecided leads simply stay in "Do decyzji". Settings → site_settings.leads_config.
-import { sb, $, state, banner, escapeHtml, ask, swapList, markExit, invalid } from './admin-core.js?v=2026-11-20a';
+import { sb, $, state, banner, escapeHtml, ask, swapList, markExit, invalid } from './admin-core.js?v=2026-12-08a';
 
 const INDUSTRIES = {
   beauty: 'Beauty i wellness', gastro: 'Gastronomia', budowa: 'Budowa i remonty', zdrowie: 'Zdrowie i medycyna',

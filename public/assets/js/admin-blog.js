@@ -4,7 +4,7 @@
 // published list. Generator settings are read by the Mac Studio agent on its
 // next run (every 3 h); estimator settings are baked into the static pages, so
 // they go live after a rebuild (button here, or the next daily publication).
-import { sb, $, state, banner, escapeHtml, mediaUrl, MEDIA_BUCKET, slugify, ask, swapList, markExit, invalid } from './admin-core.js?v=2026-11-20a';
+import { sb, $, state, banner, escapeHtml, mediaUrl, MEDIA_BUCKET, slugify, ask, swapList, markExit, invalid } from './admin-core.js?v=2026-12-08a';
 
 // ── defaults (mirror blog-agent/blog-writer.ts and src/lib/estimate-model.ts) ─
 const PILLARS = {

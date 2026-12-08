@@ -1,13 +1,13 @@
 // BarabashFlow admin — entry point. Auth, tabs, Strona (site settings +
 // stats + FAQ), Blog (AI autopilot), Statystyki; the collection editors live
 // in admin-projects / admin-services / admin-inbox / admin-crm.
-import { sb, $, $$, state, banner, escapeHtml, attr, mediaUrl, MEDIA_BUCKET, uploadImage, removeMedia, pickFile, translateItems, readForm, slugify, ask, invalid } from './admin-core.js?v=2026-11-20a';
-import { loadProjects, bindProjectsUI, renderProjectList } from './admin-projects.js?v=2026-11-20a';
-import { loadServices, loadFaq, bindServicesUI, renderServiceList, renderFaq } from './admin-services.js?v=2026-11-20a';
-import { loadInbox, bindInboxUI, renderInbox } from './admin-inbox.js?v=2026-11-20a';
-import { loadCrm, bindCrmUI, renderCrm, openClient } from './admin-crm.js?v=2026-11-20a';
-import { loadBlog, renderBlog, bindBlogUI } from './admin-blog.js?v=2026-11-20a';
-import { loadLeads, renderLeads, bindLeadsUI } from './admin-leads.js?v=2026-11-20a';
+import { sb, $, $$, state, banner, escapeHtml, attr, mediaUrl, MEDIA_BUCKET, uploadImage, removeMedia, pickFile, translateItems, readForm, slugify, ask, invalid } from './admin-core.js?v=2026-12-08a';
+import { loadProjects, bindProjectsUI, renderProjectList } from './admin-projects.js?v=2026-12-08a';
+import { loadServices, loadFaq, bindServicesUI, renderServiceList, renderFaq } from './admin-services.js?v=2026-12-08a';
+import { loadInbox, bindInboxUI, renderInbox } from './admin-inbox.js?v=2026-12-08a';
+import { loadCrm, bindCrmUI, renderCrm, openClient } from './admin-crm.js?v=2026-12-08a';
+import { loadBlog, renderBlog, bindBlogUI } from './admin-blog.js?v=2026-12-08a';
+import { loadLeads, renderLeads, bindLeadsUI } from './admin-leads.js?v=2026-12-08a';
 
 init().catch((err) => console.error('[admin] init failed', err));
 

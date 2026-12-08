@@ -1,6 +1,6 @@
 ---
-// Home — hero with the 3D mark, trusted strip, studio + stats, services,
-// approach, featured projects, process, marquee, why-us, blog, FAQ; the CTA
+// Home (cleaned 2026-12-08) — hero, trusted strip, selected work (admin-picked),
+// services, subscription, process, showreel, studio + stats, estimator, blog, FAQ; the CTA
 // band + contact + footer come from SiteFooter. All CMS content is baked in
 // at build (PL in markup, EN/RU in data-lm-* attributes).
 import fs from 'node:fs';
@@ -25,20 +25,19 @@ const [settings, services, projects, faq, posts] = await Promise.all([
   fetchSettings(), fetchServices(), fetchProjects(), fetchFaq('home'),
   restGet<BlogPost>('blog_posts?select=slug,title_pl,title_en,title_ru,excerpt_pl,excerpt_en,excerpt_ru,cover_path,cover_alt,published_at,tags&status=eq.published&order=published_at.desc&limit=3'),
 ]);
-const reelProjects = projects.slice(0, 10);
+// "Wybrane realizacje": the ordered list from admin → Projekty → "Na stronie
+// głównej" (site_settings.home_projects.ids). Fallback: starred, then first 6.
+const homeIds: string[] = (settings as any).home_projects?.value_meta?.ids || [];
+const byId = new Map(projects.map((p) => [p.id, p]));
+const picked = homeIds.map((id) => byId.get(id)).filter(Boolean) as Project[];
+const reelProjects = picked.length ? picked : (projects.filter((p) => p.is_featured).length ? projects.filter((p) => p.is_featured) : projects).slice(0, 6);
 // Project estimator (same widget as in blog posts) right after the showreel.
 const estimatorOn = (settings as any).estimator_config?.value_meta?.enabled !== false;
 const estimatorConfig = buildConfig((settings as any).estimator_config?.value_meta, services);
-const featured = (projects.filter((p) => p.is_featured).length ? projects.filter((p) => p.is_featured) : projects).slice(0, 4);
-const trusted = projects.map((p) => ({ name: p.client || p.title_pl, slug: p.slug })).filter((x, i, a) => a.findIndex((y) => y.name === x.name) === i && !/barabash/i.test(x.name)).slice(0, 6);
+// Trusted strip follows the home selection first, then the rest; short names only.
+const trusted = [...reelProjects, ...projects.filter((p) => !reelProjects.includes(p))].map((p) => ({ name: (p.client || p.title_pl).replace(/\s*\(.*?\)\s*/g, '').trim(), slug: p.slug })).filter((x, i, a) => a.findIndex((y) => y.name === x.name) === i && !/barabash/i.test(x.name)).slice(0, 6);
 const stats: any[] = settings.home_stats?.value_meta?.items || [];
 const ownerPhoto = mediaUrl(settings.owner_photo_path?.value_meta?.path);
-const visionImg = projectCover(featured[0]);
-// Hero case (audit 2026-11-10): one real client task next to the H1. Picked in
-// admin → Strona (site_settings.hero_case); fallback = first featured with a task.
-const heroCaseSlug = settings.hero_case?.value_meta?.slug;
-const heroCase = projects.find((p) => p.slug === heroCaseSlug && p.challenge_pl) || featured.find((p) => p.challenge_pl) || projects.find((p) => p.challenge_pl);
-const heroCaseThumb = heroCase ? projectCover(heroCase) : null;
 
 const title = `Tworzenie stron internetowych od ${SUB_FROM} zł/mies. | BarabashFlow`;
 const sitePrice = services.find((sv) => sv.slug === 'strony-internetowe')?.price_from || 'od 3 500 zł';
@@ -114,22 +113,13 @@ const tagOf = (p: Project) => ({
               <h1 class="hero-h1" {...lm(settings, 'hero_title')}>{s(settings, 'hero_title', 'pl', 'Strony internetowe, sklepy i platformy na zamówienie — Warszawa')}</h1>
               <p class="hero-sub" data-lm-pl={heroSubShort.pl} data-lm-en={heroSubShort.en} data-lm-ru={heroSubShort.ru}>{heroSubShort.pl}</p>
               <div class="hero-actions">
-                <a class="btn btn-dark with-icon" href="#contact">
+                <a class="btn btn-dark with-icon" href="#contact" data-quote data-offer-source="hero">
                   <span class="btn-ico"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 13 13 3M13 3H6M13 3v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                   <span data-i18n="hero.cta">Wyceń projekt</span>
                 </a>
-                <a class="btn btn-white" href="/projekty/" data-i18n="hero.work">Zobacz realizacje</a>
+                <a class="btn btn-white" href="#realizacje" data-i18n="hero.work">Zobacz realizacje</a>
               </div>
-              {heroCase && (
-                <a class="hero-case" href={`/projekty/${heroCase.slug}/`}>
-                  {heroCaseThumb && <img src={heroCaseThumb} alt="" width="120" height="75" loading="eager" decoding="async" />}
-                  <span class="hc-body">
-                    <span class="hc-k"><span data-i18n="projects.task">Zadanie klienta</span> · {heroCase.client || heroCase.title_pl}</span>
-                    <span class="hc-t" {...lmRow(heroCase, 'challenge')}>{heroCase.challenge_pl}</span>
-                    <span class="hc-more"><span data-i18n="hero.case.more">Zobacz, jak to rozwiązałem</span> <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 11 11 3M11 3H5M11 3v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  </span>
-                </a>
-              )}
+              <p class="hero-note"><span class="dot" aria-hidden="true"></span><span data-i18n="hero.note">Odpowiedź z wyceną w 24 h · bez zobowiązań</span></p>
             </div>
             <div class="hero-visual" aria-hidden="true">
               <span class="hero-word" {...lm(settings, 'hero_word_a')}>{s(settings, 'hero_word_a', 'pl', 'TWORZYMY')}</span>
@@ -151,15 +141,72 @@ const tagOf = (p: Project) => ({
         </div>
       </section>
 
-      <section class="sec">
-        <a class="cta-bar" href="#contact">
-          <span {...lm(settings, 'cta_label', 'Wycena w 24 h')}>{s(settings, 'cta_label', 'pl', 'Wycena w 24 h')}</span>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 18 18 6M18 6H8M18 6v10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </a>
-      </section>
+      <!-- trusted strip -->
+      {trusted.length > 0 && (
+        <section class="sec">
+          <div class="sec-inner trusted">
+            <span class="label"><span data-i18n="home.trusted">Zaufali mi</span></span>
+            {trusted.map((t) => <a class="name" href={`/projekty/${t.slug}/`}>{t.name}</a>)}
+          </div>
+        </section>
+      )}
+      <div class="divider" aria-hidden="true"></div>
 
-      <!-- ── SHOWREEL (autoplay, muted, right after the hero) ──────────── -->
-      {hasReel && (
+      <!-- ── PROJECT REEL (pinned drum, lib/reel.ts) ──────────────────── -->
+      <div id="realizacje"><ProjectReel projects={reelProjects} total={projects.length} /></div>
+      <div class="divider" aria-hidden="true"></div>
+
+      <!-- ── SERVICES ─────────────────────────────────────────────────── -->
+      <section class="sec" id="uslugi">
+        <div class="sec-inner">
+          <div class="sec-head is-center" style="padding: clamp(40px,6vw,80px) 18px 0; margin-bottom: clamp(28px,4vw,56px);">
+            <span class="kicker" data-i18n="home.services.kicker">Usługi</span>
+            <h2 class="h-sec is-center" data-i18n="home.services.title">Co dla Ciebie zbuduję</h2>
+          </div>
+          <div class="services-grid">
+            {services.map((sv, i) => <ServiceCard sv={sv} i={i} />)}
+          </div>
+        </div>
+      </section>
+      <div class="divider" aria-hidden="true"></div>
+
+      <!-- ── SUBSCRIPTION (new product) ───────────────────────────────── -->
+      <AbonamentBanner />
+
+      <!-- ── PROCESS ──────────────────────────────────────────────────── -->
+      <section class="sec" id="proces">
+        <div class="sec-inner sec-pad">
+          <div class="process">
+            <div class="process-left">
+              <span class="kicker" data-i18n="home.process.kicker">Proces</span>
+              <h2 class="h-sec" data-i18n="home.process.title">Jasny plan od briefu do startu</h2>
+              <div>
+                <a class="btn btn-dark with-icon" href="#contact" data-quote data-offer-source="home-process">
+                  <span class="btn-ico"><svg viewBox="0 0 16 16" fill="none"><path d="M3 13 13 3M13 3H6M13 3v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                  <span data-i18n="home.process.cta">Zacznij projekt</span>
+                </a>
+              </div>
+            </div>
+            <div class="steps">
+              {[1, 2, 3, 4].map((n) => (
+                <div class="step" data-reveal>
+                  <div class="step-media tile-pattern dot-tile is-step" data-dots={['24H', 'UX', '</>', 'GO'][n - 1]} aria-hidden="true"><canvas></canvas><span class="tp-num">0{n}</span></div>
+                  <div class="step-row">
+                    <span class="step-num">//0{n}</span>
+                    <div>
+                      <h3 data-i18n={`process.${n}.t`}>{['Brief i wycena', 'Struktura i treści', 'Projekt i kod', 'Start i opieka'][n - 1]}</h3>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="divider" aria-hidden="true"></div>
+
+      <!-- ── SHOWREEL (autoplay, muted) ────────────────────────────────── -->
+      {hasReel && (<>
         <section class="sec reel-sec" id="showreel" aria-label="Showreel BarabashFlow">
           <div class="reel-inline">
             <video class="ri-video" muted loop playsinline preload="none" poster="/assets/video/poster.jpg"
@@ -171,27 +218,8 @@ const tagOf = (p: Project) => ({
             </div>
           </div>
         </section>
-      )}
-
-      <!-- ── ESTIMATOR (brief → budget + timeline + AI note → lead) ───── -->
-      {estimatorOn && (
-        <section class="sec" id="kalkulator">
-          <div class="sec-inner home-est">
-            <Estimator config={estimatorConfig} topic="Strona główna" variant="home" />
-          </div>
-        </section>
-      )}
-
-      <!-- trusted strip -->
-      {trusted.length > 0 && (
-        <section class="sec">
-          <div class="sec-inner trusted">
-            <span class="label"><span data-i18n="home.trusted">Zaufali mi</span></span>
-            {trusted.map((t) => <a class="name" href={`/projekty/${t.slug}/`}>{t.name}</a>)}
-          </div>
-        </section>
-      )}
-      <div class="divider" aria-hidden="true"></div>
+        <div class="divider" aria-hidden="true"></div>
+      </>)}
 
       <!-- ── STUDIO + STATS ───────────────────────────────────────────── -->
       <section class="sec" id="o-studiu">
@@ -248,100 +276,15 @@ const tagOf = (p: Project) => ({
       </section>
       <div class="divider" aria-hidden="true"></div>
 
-      <!-- ── SERVICES ─────────────────────────────────────────────────── -->
-      <section class="sec" id="uslugi">
-        <div class="sec-inner">
-          <div class="sec-head is-center" style="padding: clamp(40px,6vw,80px) 18px 0; margin-bottom: clamp(28px,4vw,56px);">
-            <span class="kicker" data-i18n="home.services.kicker">Usługi</span>
-            <h2 class="h-sec is-center" data-i18n="home.services.title">Co dla Ciebie zbuduję</h2>
+      <!-- ── ESTIMATOR (brief → budget + timeline + AI note → lead) ───── -->
+      {estimatorOn && (<>
+        <section class="sec" id="kalkulator">
+          <div class="sec-inner home-est">
+            <Estimator config={estimatorConfig} topic="Strona główna" variant="home" />
           </div>
-          <div class="services-grid">
-            {services.map((sv, i) => <ServiceCard sv={sv} i={i} />)}
-          </div>
-        </div>
-      </section>
-      <div class="divider" aria-hidden="true"></div>
-
-      <!-- ── SUBSCRIPTION (new product) ───────────────────────────────── -->
-      <AbonamentBanner />
-
-      <!-- ── APPROACH ─────────────────────────────────────────────────── -->
-      <section class="sec">
-        <div class="sec-inner is-grey vision tick">
-          <span class="tick-tr"></span><span class="tick-br"></span>
-          <span class="kicker is-white" data-i18n="home.vision.kicker">Podejście</span>
-          <h2 class="h-sec" style="margin-top:18px">
-            <span data-i18n="home.vision.a">Każdy projekt zaczynam</span><br />
-            <span data-i18n="home.vision.b">od</span>
-            <span class="inline-img" aria-hidden="true">{visionImg && <img src={visionImg} alt="" loading="lazy" />}</span>
-            <span data-i18n="home.vision.c">zrozumienia</span><br />
-            <span data-i18n="home.vision.d">celu Twojej firmy</span>
-          </h2>
-        </div>
-      </section>
-      <div class="divider" aria-hidden="true"></div>
-
-      <!-- ── PROJECT REEL (pinned drum, lib/reel.ts) ──────────────────── -->
-      <ProjectReel projects={reelProjects} total={projects.length} />
-      <div class="divider" aria-hidden="true"></div>
-
-      <!-- ── PROCESS ──────────────────────────────────────────────────── -->
-      <section class="sec" id="proces">
-        <div class="sec-inner sec-pad">
-          <div class="process">
-            <div class="process-left">
-              <span class="kicker" data-i18n="home.process.kicker">Proces</span>
-              <h2 class="h-sec" data-i18n="home.process.title">Jasny plan od briefu do startu</h2>
-              <div>
-                <a class="btn btn-dark with-icon" href="#contact">
-                  <span class="btn-ico"><svg viewBox="0 0 16 16" fill="none"><path d="M3 13 13 3M13 3H6M13 3v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  <span data-i18n="home.process.cta">Zacznij projekt</span>
-                </a>
-              </div>
-            </div>
-            <div class="steps">
-              {[1, 2, 3, 4].map((n) => (
-                <div class="step" data-reveal>
-                  <div class="step-media tile-pattern dot-tile is-step" data-dots={['24H', 'UX', '</>', 'GO'][n - 1]} aria-hidden="true"><canvas></canvas><span class="tp-num">0{n}</span></div>
-                  <div class="step-row">
-                    <span class="step-num">//0{n}</span>
-                    <div>
-                      <h3 data-i18n={`process.${n}.t`}>{['Brief i wycena', 'Struktura i treści', 'Projekt i kod', 'Start i opieka'][n - 1]}</h3>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-      <div class="divider" aria-hidden="true"></div>
-
-      <!-- ── MARQUEE ──────────────────────────────────────────────────── -->
-      <section class="sec">
-        <div class="sec-inner is-grey marquee" aria-hidden="true">
-          <div class="marquee-row">
-            {[1, 2].map(() => ['marquee.1', 'marquee.2', 'marquee.3'].map((k) => <span data-i18n={k}>{k}</span>))}
-          </div>
-          <div class="marquee-row is-rev">
-            {[1, 2].map(() => ['marquee.4', 'marquee.5', 'marquee.6'].map((k) => <span data-i18n={k}>{k}</span>))}
-          </div>
-        </div>
-      </section>
-      <div class="divider" aria-hidden="true"></div>
-
-      <!-- ── WHY ──────────────────────────────────────────────────────── -->
-      <section class="sec">
-        <div class="sec-inner is-dark why-sec">
-          <div class="why-statement">
-            <span class="kicker is-white" data-i18n="home.why.kicker">Różnica</span>
-            <h2 class="ws-h"><span data-i18n="why.s.a">Bez agencji. Bez szablonów.</span><br /><em data-i18n="why.s.b">Kod, który należy do Ciebie.</em></h2>
-            <ul class="ws-facts">{[1, 3, 5].map((n) => <li data-i18n={`why.r.${n}`}>…</li>)}</ul>
-            <a class="btn btn-lime" href="#contact" data-i18n="home.why.cta">Porozmawiajmy</a>
-          </div>
-        </div>
-      </section>
-      <div class="divider" aria-hidden="true"></div>
+        </section>
+        <div class="divider" aria-hidden="true"></div>
+      </>)}
 
       <!-- ── BLOG ─────────────────────────────────────────────────────── -->
       {posts.length > 0 && (

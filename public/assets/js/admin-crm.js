@@ -5,7 +5,7 @@
 // URLs) and the enquiries linked to the client. List + Kanban views.
 // Korespondencja: the whole e-mail thread with the client (offers, replies
 // received through edge mail-in, answers sent from here via Resend).
-import { sb, $, $$, banner, escapeHtml, attr, fmtDate, relDays, modal, ask, readForm, swapList, markExit, invalid } from './admin-core.js?v=2026-11-20a';
+import { sb, $, $$, banner, escapeHtml, attr, fmtDate, relDays, modal, ask, readForm, swapList, markExit, invalid } from './admin-core.js?v=2026-12-08a';
 
 export const STATUSES = [
   ['lead', 'Lead', 'Nowy kontakt — jeszcze bez rozmowy'],
@@ -127,10 +127,14 @@ async function setStatus(id, status) {
 // Create/find a client from an inbox message (used by admin-inbox).
 export async function upsertClientFromMessage(m) {
   const email = (m.email || '').trim().toLowerCase();
-  let { data: existing } = await sb.from('crm_clients').select('*').ilike('email', email).maybeSingle();
+  const phone = (m.phone || '').trim();
+  // phone-only requests (quick quote pop-up) are matched by phone number
+  let existing = null;
+  if (email) ({ data: existing } = await sb.from('crm_clients').select('*').ilike('email', email).limit(1).maybeSingle());
+  else if (phone) ({ data: existing } = await sb.from('crm_clients').select('*').eq('phone', phone).limit(1).maybeSingle());
   if (!existing) {
     const { data, error } = await sb.from('crm_clients').insert({
-      name: m.name || email, email, phone: m.phone || null, company: m.company || null, source: 'website', status: 'lead', tags: ['lead'],
+      name: m.name || email || phone, email: email || null, phone: phone || null, company: m.company || null, source: 'website', status: 'lead', tags: ['lead'],
       notes: [m.service ? `Usługa: ${m.service}` : '', m.budget ? `Budżet: ${m.budget}` : ''].filter(Boolean).join('\n') || null,
     }).select().single();
     if (error) throw error;

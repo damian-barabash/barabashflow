@@ -1,0 +1,90 @@
+---
+// Quick quote pop-up (2026-12-08). Every "Wyceń projekt" / "Wycena projektu"
+// button opens this instead of jumping to the footer form: what (chips, optional),
+// name, ONE contact channel (e-mail or phone, toggle) and an optional line.
+// On submit the fields get sucked into the send button (it turns into a
+// spinning core), the core pops into a lime check. Logic: lib/quote.ts.
+// Rows → contact_submissions (email OR phone, see 2026-12-08 migration).
+const KINDS = [
+  ['site', 'Strona'],
+  ['shop', 'Sklep'],
+  ['platform', 'Platforma / aplikacja'],
+  ['sub', 'Abonament'],
+  ['other', 'Coś innego'],
+];
+const arrow = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 13 13 3M13 3H6M13 3v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+---
+<div class="qm" id="quote" hidden>
+  <div class="qm-backdrop" data-q-close></div>
+  <div class="qm-card" role="dialog" aria-modal="true" aria-labelledby="qm-h" tabindex="-1">
+    <button class="qm-x" type="button" data-q-close aria-label="Zamknij"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+
+    <div class="qm-stage" data-q-stage="form">
+      <div class="qm-head" data-suck>
+        <span class="kicker" data-i18n="q.kicker">Szybka wycena</span>
+        <h2 id="qm-h" data-i18n="q.title">Opowiedz krótko, resztę dopytam</h2>
+        <p class="qm-sub" data-i18n="q.sub">3 pola, ok. 30 sekund. Odpowiem w 24 h.</p>
+      </div>
+
+      <form class="qm-form" novalidate autocomplete="on">
+        <fieldset class="qm-field" data-suck>
+          <legend data-i18n="q.what">Co budujemy?</legend>
+          <div class="qm-chips">
+            {KINDS.map(([k, label]) => (
+              <label class="qm-chip"><input type="radio" name="kind" value={k} /><span data-i18n={`q.k.${k}`}>{label}</span></label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div class="qm-field" data-suck>
+          <label for="qm-name" data-i18n="q.name">Imię</label>
+          <input id="qm-name" name="name" type="text" maxlength="80" autocomplete="given-name" data-i18n-placeholder="q.name.ph" placeholder="Jak masz na imię?" />
+        </div>
+
+        <div class="qm-field" data-suck>
+          <div class="qm-labelrow">
+            <label for="qm-contact" data-i18n="q.via">Jak się odezwać?</label>
+            <div class="qm-seg" role="radiogroup" aria-label="Kanał kontaktu" data-via="email">
+              <span class="qm-seg-pill" aria-hidden="true"></span>
+              <button type="button" role="radio" aria-checked="true" data-via-btn="email">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5h14v10H3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m3.5 5.5 6.5 5 6.5-5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                <span data-i18n="q.email">E-mail</span>
+              </button>
+              <button type="button" role="radio" aria-checked="false" data-via-btn="phone">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M6.5 3h-2A1.5 1.5 0 0 0 3 4.6C3.3 11 9 16.7 15.4 17a1.5 1.5 0 0 0 1.6-1.5v-2l-3.5-1.5-1.7 1.7A10 10 0 0 1 6.3 8.2L8 6.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                <span data-i18n="q.phone">Telefon</span>
+              </button>
+            </div>
+          </div>
+          <div class="qm-contact">
+            <input id="qm-contact" name="contact" type="email" inputmode="email" maxlength="160" autocomplete="email" placeholder="jan@firma.pl" />
+          </div>
+        </div>
+
+        <div class="qm-field" data-suck>
+          <label for="qm-msg" data-i18n="q.msg">Kilka słów (opcjonalnie)</label>
+          <textarea id="qm-msg" name="message" rows="2" maxlength="2000" data-i18n-placeholder="q.msg.ph" placeholder="Np. strona dla salonu z rezerwacją online"></textarea>
+        </div>
+
+        <label class="f-hp" aria-hidden="true">Strona www<input type="text" name="website_url" tabindex="-1" autocomplete="off" /></label>
+        <p class="qm-err" aria-live="assertive"></p>
+
+        <button class="qm-send" type="submit">
+          <span class="qm-send-label"><span class="btn-ico" set:html={arrow} /><span data-i18n="q.send">Wyślij zapytanie</span></span>
+          <span class="qm-core" aria-hidden="true"><i></i></span>
+        </button>
+        <p class="qm-legal" data-suck><span data-i18n="q.legal">Bez spamu. Dane służą tylko do odpowiedzi.</span> <a href="/polityka-prywatnosci/" data-i18n="nav.privacy">Polityka prywatności</a></p>
+      </form>
+    </div>
+
+    <div class="qm-done" data-q-stage="done" hidden aria-live="polite">
+      <div class="qm-orb" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none"><path class="qm-tick" d="M19 33.5l9 9 17-19" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h3 class="qm-done-t" data-i18n="q.done.t">Mam to!</h3>
+      <p class="qm-done-p" data-q-done-p></p>
+      <p class="qm-ref"><span data-i18n="q.done.ref">Numer zgłoszenia</span> <b data-q-ref>—</b></p>
+      <button class="btn btn-dark qm-done-btn" type="button" data-q-close data-i18n="q.done.close">Super, dzięki</button>
+    </div>
+  </div>
+</div>

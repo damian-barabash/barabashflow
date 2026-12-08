@@ -546,3 +546,28 @@ details[open].adv > summary::before { content: '▾ '; }
   .toast-draw { stroke-dashoffset: 0; }
   .modal-card, .ask-card { transition: none; transform: none; }
 }
+
+/* ── Projekty → panel "Strona główna · Wybrane realizacje" (2026-12-08) ─── */
+.home-pick { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--sh-card); padding: 20px clamp(16px, 2vw, 24px); margin-bottom: 18px; transition: border-color .3s, box-shadow .3s; }
+.home-pick.is-dirty { border-color: var(--ink); box-shadow: 0 0 0 4px rgba(152, 255, 3, .45), var(--sh-card); }
+.hp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.hp-sub { margin-top: 6px; color: var(--muted); font-size: 13px; max-width: 60ch; }
+.hp-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hp-state { font-size: 12.5px; color: var(--muted); }
+.home-pick.is-dirty .hp-state { color: var(--ink); font-weight: 600; }
+.hp-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; }
+.hp-item { display: grid; grid-template-columns: auto 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg); animation: hpIn .35s var(--ease); }
+.hp-item.is-off { opacity: .6; }
+@keyframes hpIn { from { opacity: 0; transform: translateY(6px); } }
+.hp-n { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; color: var(--muted); }
+.hp-thumb { width: 44px; height: 30px; border-radius: 6px; background: var(--border) center / cover; }
+.hp-t { font-size: 13.5px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hp-btns { display: flex; gap: 4px; }
+.hp-empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
+.hp-add { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.hp-add select { max-width: 380px; }
+.hp-warn { font-size: 12.5px; color: #b45309; }
+.home-star { cursor: pointer; font: inherit; font-size: 10.5px; font-weight: 600; }
+.home-star.is-off { color: var(--muted); background: transparent; }
+.home-star.is-off:hover { color: var(--ink); border-color: var(--ink); }
+@media (max-width: 760px) { .hp-actions, .hp-actions .btn { width: 100%; } }
