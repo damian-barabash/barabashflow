@@ -113,7 +113,7 @@ export function setupQuote() {
       root.hidden = true;
       document.documentElement.classList.remove('qm-lock');
       if (sent) reset();
-    }, 380);
+    }, reduced() ? 50 : 720);
     opener?.focus?.({ preventScroll: true });
   }
 
