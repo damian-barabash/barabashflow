@@ -1917,3 +1917,9 @@ html.qm-lock { overflow: hidden; }
   .hero-emblem { width: 48vw; margin-top: -9vw; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-emblem img, .he-shadow { animation: none; } }
+
+/* hero (2026-12-08 b): heavier headline, emblem lifted up, no side widgets */
+.is-home .hero-h1 { font-weight: 700; letter-spacing: -0.05em; line-height: .96; }
+.is-home .hero-inner { align-items: start; }
+.is-home .hero-visual { align-self: start; margin-top: clamp(4px, 1.2vw, 20px); }
+@media (max-width: 1024px) { .is-home .hero-visual { margin-top: 0; } }
