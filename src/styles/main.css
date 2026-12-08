@@ -1824,3 +1824,39 @@ html.qm-lock { overflow: hidden; }
   .cookie-notice .btn { min-height: 34px; padding-inline: 12px; font-size: 12px; }
 }
 .qm-done[hidden], .qm-stage[hidden] { display: none !important; }
+
+/* ── home: more breathing room INSIDE the blocks (2026-12-08, user: «больше пространства в блоках») ── */
+.is-home .sec { margin-bottom: clamp(18px, 2vw, 28px); }
+.is-home .sec-pad { padding: clamp(60px, 8.5vw, 136px) clamp(22px, 5.5vw, 88px); }
+.is-home .sec-head { gap: 22px; margin-bottom: clamp(40px, 5.5vw, 80px); }
+.is-home .hero-inner { padding: clamp(56px, 7vw, 120px) clamp(24px, 5.5vw, 88px); gap: clamp(32px, 5vw, 96px); }
+.is-home .hero-sub { margin-top: clamp(22px, 2.8vw, 34px); line-height: 1.65; }
+.is-home .hero-actions { margin-top: clamp(28px, 3.2vw, 44px); gap: 14px; }
+.is-home .hero-case { margin-top: clamp(28px, 3.4vw, 44px); padding: 14px 20px 14px 14px; gap: 18px; }
+.is-home .trusted > * { min-height: clamp(96px, 9vw, 128px); padding: 16px 22px; }
+.is-home .about-grid { gap: clamp(36px, 6vw, 112px); }
+.is-home .stat { padding: clamp(20px, 2.2vw, 28px) 0; gap: 22px; }
+.is-home .about-text { margin-top: clamp(32px, 3.6vw, 48px); line-height: 1.75; }
+.is-home .about-cta { margin-top: 18px; }
+.is-home .author-line { margin-top: clamp(40px, 5vw, 72px); padding-top: 24px; }
+.is-home #uslugi .sec-head { padding: clamp(60px, 8vw, 120px) 22px 0 !important; margin-bottom: clamp(40px, 5.5vw, 80px) !important; }
+.is-home .svc { padding: clamp(32px, 3vw, 44px) clamp(24px, 2.4vw, 36px) clamp(28px, 2.6vw, 38px); }
+.is-home .svc .tagline { margin-top: 22px; line-height: 1.65; }
+.is-home .svc-foot { margin-top: 32px; }
+.is-home .vision { padding: clamp(72px, 10vw, 168px) clamp(22px, 5vw, 88px); }
+.is-home .process { gap: clamp(36px, 6vw, 120px); }
+.is-home .process-left { gap: 28px; }
+.is-home .steps { gap: clamp(16px, 1.8vw, 24px); }
+.is-home .step { padding: 14px 14px 26px; }
+.is-home .marquee { padding: clamp(28px, 3vw, 44px) 0; }
+.is-home .why-sec { padding: clamp(84px, 12vw, 190px) clamp(22px, 5vw, 88px); }
+.is-home .why-statement { gap: clamp(30px, 3.4vw, 44px); }
+.is-home .blog-grid { gap: clamp(16px, 2vw, 28px); }
+.is-home .faq-list { gap: 14px; }
+.is-home .faq-item summary { padding: 24px 26px; }
+.is-home .faq-item p { padding: 0 26px 26px; line-height: 1.7; }
+.is-home .home-est .est { padding-block: clamp(48px, 6vw, 96px); }
+@media (max-width: 760px) {
+  .is-home .trusted > * { min-height: 84px; }
+  .is-home .svc { min-height: 0; }
+}

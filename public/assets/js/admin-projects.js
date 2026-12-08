@@ -245,7 +245,7 @@ export function openEditor(id) {
     </div>
 
     <div class="section">
-      <div class="section-head"><span class="section-title">Zadanie klienta i opinia</span><span class="section-aside">zadanie — nad technologiami na stronie projektu i w sekcji realizacji na głównej</span></div>
+      <div class="section-head"><span class="section-title">Zadanie klienta i opinia</span><span class="section-aside">zadanie — nad technologiami na stronie projektu i w hero (jeśli wybrany w Strona)</span></div>
       <div class="field"><label class="field-label">Zadanie klienta — 1–2 zdania: czego potrzebował biznes</label>${trio('challenge', d, { textarea: true, rows: 3, placeholder: 'Jeden serwis dla salonu, który prowadzi klienta do umówienia wizyty i jazdy próbnej…' })}</div>
       <div class="field"><label class="field-label">Opinia klienta (tylko prawdziwa, za zgodą — pusta = blok ukryty)</label>${trio('testimonial', d, { textarea: true, rows: 3 })}</div>
       <div class="field"><label class="field-label">Autor opinii</label><input data-f="testimonial_author" value="${attr(d.testimonial_author)}" placeholder="np. Jan Kowalski, dyrektor salonu" /></div>
