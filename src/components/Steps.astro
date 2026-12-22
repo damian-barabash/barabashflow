@@ -1,0 +1,29 @@
+---
+// The signature shape: square cells merged into one stepped block with round
+// outer corners and concave inner ones. `mask` = rows of 1/0. Pure CSS grid,
+// so it stretches with its parent; colour = --step, corner = --sr.
+export interface Props { mask: string[]; class?: string }
+const { mask, class: cls = '' } = Astro.props;
+const R = mask.length, W = mask[0].length;
+const on = (r: number, c: number) => r >= 0 && c >= 0 && r < R && c < W && mask[r][c] === '1';
+const runs: { a: string; k: string }[] = [];
+const cuts: { a: string; k: string }[] = [];
+for (let r = 0; r < R; r++) for (let c = 0; c < W; c++) {
+  if (on(r, c)) {
+    if (on(r, c - 1)) continue;
+    let e = c; while (on(r, e + 1)) e++;
+    const k = [!on(r - 1, c) && 'tl', !on(r - 1, e) && 'tr', !on(r + 1, c) && 'bl', !on(r + 1, e) && 'br'].filter(Boolean).join(' ');
+    runs.push({ a: `${r + 1}/${c + 1}/${r + 2}/${e + 2}`, k });
+  } else {
+    const a = `${r + 1}/${c + 1}`;
+    if (on(r - 1, c) && on(r, c - 1)) cuts.push({ a, k: 'tl' });
+    if (on(r - 1, c) && on(r, c + 1)) cuts.push({ a, k: 'tr' });
+    if (on(r + 1, c) && on(r, c - 1)) cuts.push({ a, k: 'bl' });
+    if (on(r + 1, c) && on(r, c + 1)) cuts.push({ a, k: 'br' });
+  }
+}
+---
+<div class={`steps-bg ${cls}`} aria-hidden="true" style={`--c:${W};--r:${R}`}>
+  {runs.map((x) => <i class={x.k} style={`grid-area:${x.a}`}></i>)}
+  {cuts.map((x) => <b class={x.k} style={`grid-area:${x.a}`}></b>)}
+</div>

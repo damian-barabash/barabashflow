@@ -3,14 +3,16 @@
 // accordions, the contact form, cookie notice and first-party page views.
 // No framework — a few hundred lines of vanilla TS bundled by Astro.
 import { LOCALES, getLocale, setLocale, onLocaleChange, applyDom, t, type Locale } from './i18n';
-import { restInsert } from './supabase';
+import { restInsert, contactKind } from './supabase';
 import { setupEstimators } from './estimator';
+import { setupParallax } from './parallax';
+import { setupDepth } from './depth';
 import { setupQuote } from './quote';
-import { setupPageTransitions, setMenuOrigin, setupServices, setupDotTiles, setupProjectCards, setupCaseMedia } from './fx';
+import { setupPrefetch, setMenuOrigin, setupProjectCards, setupCaseMedia } from './fx';
 
 export function mountShell() {
   applyDom();
-  setupPageTransitions();
+  setupPrefetch();
   bindLangSwitcher();
   setupStickyHeader();
   setupBurger();
@@ -18,13 +20,13 @@ export function mountShell() {
   setupCounters();
   setupFaq();
   setupProjectFilter();
-  setupServices();
-  setupDotTiles();
   setupProjectCards();
   setupCaseMedia();
   bindContactForms();
   setupOfferLinks();
   setupQuote();
+  setupParallax();
+  setupDepth();
   setupEstimators();
   setupCookieNotice();
   setupScrollTop();
@@ -70,29 +72,43 @@ function setupStickyHeader() {
   apply();
 }
 
+// Marks the wrong fields for screen readers and CSS and moves focus to the first.
+export function markInvalid(form: HTMLFormElement, bad: Record<string, boolean>) {
+  let first: HTMLElement | null = null;
+  for (const [name, isBad] of Object.entries(bad)) {
+    const el = form.querySelector<HTMLInputElement>(`[name="${name}"]`);
+    if (!el) continue;
+    if (isBad) {
+      el.setAttribute('aria-invalid', 'true');
+      el.addEventListener('input', () => el.removeAttribute('aria-invalid'), { once: true });
+      first ||= el;
+    } else el.removeAttribute('aria-invalid');
+  }
+  (first as HTMLElement | null)?.focus();
+}
+
 export function setupBurger() {
   const btn = document.getElementById('nav-burger');
   const header = document.querySelector<HTMLElement>('.site-header');
   if (!btn || !header) return;
-  const close = () => { header.classList.remove('menu-open'); btn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('nav-locked'); };
-  const nav = header.querySelector<HTMLElement>('.site-nav');
-  nav?.addEventListener('pointerover', (e) => {
-    const a = (e.target as HTMLElement).closest<HTMLElement>('a[style]');
-    if (a) nav.dataset.hover = a.querySelector('.ni')?.textContent || '';
-  });
+  // While the sheet is open the page behind it is out of reach for the keyboard.
+  const behind = (on: boolean) => document.querySelectorAll<HTMLElement>('main, .site-footer').forEach((el) => { el.inert = on; });
+  const close = () => { behind(false); header.classList.remove('menu-open'); btn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('nav-locked'); };
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
     setMenuOrigin();
     const open = header.classList.toggle('menu-open');
     btn.setAttribute('aria-expanded', String(open));
     document.body.classList.toggle('nav-locked', open);
+    behind(open);
+    if (open) header.querySelector<HTMLElement>('.site-nav a')?.focus({ preventScroll: true });
   });
   document.addEventListener('click', (e) => {
     const el = e.target as HTMLElement;
     if (header.classList.contains('menu-open') && !el.closest('.site-nav') && !el.closest('#nav-burger')) close();
   });
   header.querySelector('.site-nav')?.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) close(); });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && header.classList.contains('menu-open')) { close(); btn.focus(); } });
 }
 
 // ── reveal on scroll ────────────────────────────────────────────────────────
@@ -154,17 +170,19 @@ function setupFaq() {
 // ── project filter chips (/projekty/) ───────────────────────────────────────
 function setupProjectFilter() {
   const bar = document.querySelector<HTMLElement>('.filter-bar');
-  const grid = document.querySelector<HTMLElement>('.projects-grid');
+  const grid = document.querySelector<HTMLElement>('[data-projects]');
   if (!bar || !grid) return;
   bar.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-filter]');
     if (!btn) return;
     const f = btn.dataset.filter || 'all';
-    bar.querySelectorAll('button').forEach((b) => b.classList.toggle('is-active', b === btn));
+    bar.querySelectorAll('button').forEach((b) => { b.classList.toggle('is-active', b === btn); b.setAttribute('aria-pressed', String(b === btn)); });
     grid.querySelectorAll<HTMLElement>('[data-services]').forEach((card) => {
       const list = (card.dataset.services || '').split(' ').filter(Boolean);
       card.hidden = f !== 'all' && !list.includes(f);
     });
+    const live = document.querySelector<HTMLElement>('[data-filter-count]');
+    if (live) live.textContent = `${btn.textContent}: ${grid.querySelectorAll('[data-services]:not([hidden])').length}`;
   });
 }
 
@@ -195,7 +213,7 @@ export function openReceipt() {
   el.setAttribute('aria-live', 'polite');
   el.innerHTML = `<div class="rcp-stage">
     <div class="rcp-printer" aria-hidden="true"><span class="brand">barabashflow</span><span class="rcp-led"></span><span class="rcp-slot"></span></div>
-    <div class="rcp-paperwrap"><div class="rcp-paper"><div class="rcp-inner is-wait"><div class="rcp-brand">BF</div><div class="rcp-sub">${esc(t('receipt.wait'))}</div></div></div></div>
+    <div class="rcp-paperwrap"><div class="rcp-paper"><div class="rcp-inner is-wait"><div class="rcp-brand">barabashflow</div><div class="rcp-sub">${esc(t('receipt.wait'))}</div></div></div></div>
     <div class="rcp-skip">${esc(t('receipt.skip'))}</div>
   </div>`;
   document.body.appendChild(el);
@@ -298,7 +316,12 @@ export function bindContactForms() {
       const get = (k: string) => String(fd.get(k) || '').trim();
       const name = get('name'), email = get('email'), message = get('message');
       if (get('website_url')) { form.reset(); return; } // honeypot
-      if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !message) { if (status) status.textContent = t('contact.required'); return; }
+      const { isMail, isPhone } = contactKind(email);
+      if (!name || !(isMail || isPhone)) {
+        if (status) status.textContent = t('contact.required');
+        markInvalid(form, { name: !name, email: !(isMail || isPhone) });
+        return;
+      }
       busy = true;
       if (submit) submit.disabled = true;
       if (status) status.textContent = '';
@@ -306,7 +329,11 @@ export function bindContactForms() {
       const receipt = openReceipt();
       const started = Date.now();
       const { error } = await restInsert('contact_submissions', {
-        name, email, message, ref,
+        name,
+        email: isMail ? email.toLowerCase() : null,
+        phone: isPhone ? email : null,
+        message: message || t('q.msg.auto'),
+        ref,
         source: form.dataset.contactForm || 'website',
         page: location.pathname.slice(0, 200),
         locale: getLocale(),
@@ -376,26 +403,38 @@ function setupMascot() {
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('is-open')) close(); });
   onLocaleChange(() => { if (typed && !bubble.classList.contains('is-typing')) bubble.textContent = greeting(); });
   // Keep the avatar button off any visible form submit button.
-  const submits = Array.from(document.querySelectorAll<HTMLElement>('[data-contact-form] button[type=submit]'));
+  const submits = Array.from(document.querySelectorAll<HTMLElement>('[data-contact-form], .plans, .est, .preel, .fcta'));
+  // …and off the first screen, where it would sit on the hero copy.
+  const seen = new Set<Element>();
+  // It also steps aside while the page moves down, so it never sits on what is
+  // being read; a small scroll up brings it back.
+  let lastY = scrollY, down = false;
+  const tuck = () => {
+    const dy = scrollY - lastY;
+    if (Math.abs(dy) > 6) { down = dy > 0; lastY = scrollY; }
+    root.classList.toggle('is-tucked', !root.classList.contains('is-open') && (seen.size > 0 || down || scrollY < innerHeight * 0.7));
+  };
   if (submits.length && 'IntersectionObserver' in window) {
-    const seen = new Set<Element>();
     const io = new IntersectionObserver((entries) => {
       entries.forEach((en) => { if (en.isIntersecting) seen.add(en.target); else seen.delete(en.target); });
-      root.classList.toggle('is-tucked', seen.size > 0 && !root.classList.contains('is-open'));
+      tuck();
     });
     submits.forEach((b) => io.observe(b));
   }
+  addEventListener('scroll', tuck, { passive: true });
+  tuck();
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(form);
     const message = String(fd.get('message') || '').trim(), email = String(fd.get('email') || '').trim();
     if (String(fd.get('website_url') || '')) return;
-    if (!message || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { if (status) status.textContent = t('contact.required'); return; }
+    const { isMail, isPhone } = contactKind(email);
+    if (!message || !(isMail || isPhone)) { if (status) status.textContent = t('bot.required'); markInvalid(form, { message: !message, email: !(isMail || isPhone) }); return; }
     const btn = form.querySelector<HTMLButtonElement>('button[type=submit]'); if (btn) btn.disabled = true;
     if (status) status.textContent = t('contact.sending');
     const ref = makeRef();
-    const { error } = await restInsert('contact_submissions', { name: email.split('@')[0], email, message, ref, source: 'mascot-bot', page: location.pathname.slice(0, 200), locale: getLocale() });
+    const { error } = await restInsert('contact_submissions', { name: isMail ? email.split('@')[0] : email, email: isMail ? email : null, phone: isPhone ? email : null, message, ref, source: 'mascot-bot', page: location.pathname.slice(0, 200), locale: getLocale() });
     if (btn) btn.disabled = false;
     if (error) { if (status) status.textContent = t('contact.error'); return; }
     stageAsk.hidden = true; stageDone.hidden = false;
@@ -425,7 +464,16 @@ function setupPromo() {
   } catch {}
   const snooze = (days: number) => { try { localStorage.setItem(KEY, String(Date.now() + days * DAY)); } catch {} };
   const busy = () => !!document.querySelector('.site-header.menu-open, .rcp, .reel:not([hidden]), .lb:not([hidden]), .mascot.is-open, .qm.is-open')
+    // never over a form, the calculator or the closing call to action
+    || Array.from(document.querySelectorAll('form, [data-estimator], .fcta, #contact')).some((n) => {
+      const r = n.getBoundingClientRect();
+      return r.height > 0 && r.bottom > 0 && r.top < innerHeight && !n.closest('.mascot, .promo, .qm');
+    })
     || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.hidden;
+  // Someone who has already seen the same offer on the page does not need it again.
+  let seen = false;
+  const banner = document.querySelector('.subb');
+  if (banner) new IntersectionObserver(([en], io) => { if (en.isIntersecting) { seen = true; io.disconnect(); } }, { threshold: 0.4 }).observe(banner);
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
   const close = () => {
     el.classList.remove('is-in');
@@ -433,6 +481,7 @@ function setupPromo() {
     setTimeout(() => { el.hidden = true; }, 350);
   };
   const open = () => {
+    if (seen) return;
     if (busy()) { setTimeout(open, 4000); return; }
     snooze(3);
     el.hidden = false;
@@ -473,6 +522,21 @@ function setupCookieNotice() {
   const KEY = 'bf:cookies-accepted';
   try { if (localStorage.getItem(KEY) === '1') { el.remove(); return; } } catch {}
   setTimeout(() => el.classList.add('is-shown'), 1400);
+  // Steps aside whenever a button or a form field would end up underneath it.
+  let raf = 0;
+  const check = () => {
+    raf = 0;
+    const b = { l: el.offsetLeft, t: el.offsetTop, r: el.offsetLeft + el.offsetWidth, b: el.offsetTop + el.offsetHeight };
+    const hit = Array.from(document.querySelectorAll('main .btn, main .link, .est-opt, form input, form textarea, form button, .fcon-mail')).some((n) => {
+      const r = n.getBoundingClientRect();
+      return r.width > 0 && !n.closest('.qm, .mascot, .f-hp') && r.bottom > b.t - 8 && r.top < b.b + 24 && r.right > b.l && r.left < b.r;
+    });
+    el.classList.toggle('is-yield', hit);
+  };
+  const ask = () => { if (!raf) raf = requestAnimationFrame(check); };
+  check();
+  addEventListener('scroll', ask, { passive: true });
+  addEventListener('resize', ask);
   el.querySelector('[data-cookie-ok]')?.addEventListener('click', () => {
     try { localStorage.setItem(KEY, '1'); } catch {}
     el.classList.remove('is-shown');
@@ -482,7 +546,7 @@ function setupCookieNotice() {
 
 function setupScrollTop() {
   document.querySelectorAll<HTMLElement>('[data-scroll-top]').forEach((b) => {
-    b.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    b.addEventListener('click', () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
   });
 }
 

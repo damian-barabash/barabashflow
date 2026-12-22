@@ -1,14 +1,17 @@
 ---
+import { ogFor } from '../lib/og';
 // Author / about page — the E-E-A-T anchor: who writes the blog and builds
 // the projects, how they work, editorial policy for the blog, public profiles.
 import Base from '../layouts/Base.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import Arrows from '../components/Arrows.astro';
+import Mascot from '../components/Mascot.astro';
+import PageHead from '../components/PageHead.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import OfferCta from '../components/OfferCta.astro';
 import { caseFor } from '../lib/offer';
 import { mediaUrl } from '../lib/supabase';
 import { fetchSettings, fetchServices, fetchProjects, s, lm, lmRow } from '../lib/content';
+import { t } from '../lib/i18n';
 import { SITE, AUTHOR_NAME, EMAIL, PERSON_ID, SOCIAL } from '../lib/site';
 
 const [settings, services, projects] = await Promise.all([fetchSettings(), fetchServices(), fetchProjects()]);
@@ -24,60 +27,37 @@ const crumbsLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', 
   { '@type': 'ListItem', position: 2, name: 'O mnie', item: SITE + '/o-mnie/' },
 ] };
 ---
-<Base title={title} description={description} ogType="profile" jsonLd={[profileLd, crumbsLd]}>
+<Base title={title} description={description} ogImage={ogFor('o-mnie')} ogType="profile" jsonLd={[profileLd, crumbsLd]}>
   <SiteHeader active="about" />
-  <main class="container">
-    <section class="sec">
-      <div class="sec-inner page-head">
-        <Arrows />
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">BarabashFlow</a><span>/</span><span data-i18n="nav.about">O mnie</span></nav>
-        <span class="kicker" data-i18n="about.kicker">O mnie</span>
-        <h1 data-i18n="about.title">Damian Barabash — web developer i założyciel BarabashFlow</h1>
-        <p class="lead" data-i18n="about.lead">Projektuję i buduję strony internetowe, sklepy, platformy i aplikacje webowe dla firm. Pracuję z Warszawy, dla klientów z Polski i zagranicy — po polsku, angielsku i rosyjsku.</p>
-        {offer && <OfferCta offer={offer} source="about-offer" />}
-      </div>
+  <main>
+    <PageHead art="02-welcome" tone="sun">
+      <Fragment slot="crumbs"><a href="/">BarabashFlow</a><span data-i18n="nav.about">O mnie</span></Fragment>
+      <h1 data-i18n="about.title">Damian Barabash, web developer i założyciel BarabashFlow</h1>
+      <p class="lead" data-i18n="about.lead">{t('about.lead')}</p>
+      <a class="btn" href="/kontakt/"><span data-i18n="about.cta">Napisz do mnie</span></a>
+    </PageHead>
+
+    <section class="block about-big">
+      <p {...lm(settings, 'about_text')}>{s(settings, 'about_text')}</p>
+      {ownerPhoto && <img src={ownerPhoto} alt={AUTHOR_NAME} loading="lazy" />}
     </section>
-    <div class="divider" aria-hidden="true"></div>
-    <section class="sec">
-      <div class="sec-inner sec-pad">
-        <div class="about-grid" style="margin-bottom: clamp(32px,5vw,64px)">
-          <div class="about-media tile-pattern">
-            {ownerPhoto ? <img src={ownerPhoto} alt={AUTHOR_NAME} loading="eager" /> : (
-              <div class="dot-tile" data-dots="logo|DB|</>"><canvas aria-hidden="true"></canvas><span class="dt-k">■ {AUTHOR_NAME}</span><span class="dt-hint" data-i18n="dots.hint">Porusz kursorem</span><span class="dt-meta">Warszawa · PL / EN / RU</span></div>
-            )}
-          </div>
-          <div class="prose" style="margin:0">
-            <h2 style="margin-top:0" {...lm(settings, 'about_title')}>{s(settings, 'about_title')}</h2>
-            <p {...lm(settings, 'about_text')}>{s(settings, 'about_text')}</p>
-            <h3 data-i18n="about.h.stack">Technologie</h3>
-            <div class="stack-chips">{STACK.map((x) => <span class="chip">{x}</span>)}</div>
-            <p>{SOCIAL.map((so) => <a href={so.url} rel="me noopener" target="_blank">{so.label} ↗</a>)} · <a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
-          </div>
-        </div>
-        <div class="prose">
-          <h2 data-i18n="about.h.what">Czym się zajmuję</h2>
-          <p data-i18n="about.p.what">Całym procesem — od briefu i wyceny, przez projekt graficzny i kod, po wdrożenie na domenie i opiekę po starcie. Nie używam gotowych szablonów: każdy projekt to kod pisany pod konkretną firmę, jej klientów i cele.</p>
-          <p>{services.map((sv, i) => <><a href={`/uslugi/${sv.slug}/`} {...lmRow(sv, 'title')}>{sv.title_pl}</a>{i < services.length - 1 ? ' · ' : ''}</>)}</p>
 
-          <h2 data-i18n="about.h.how">Jak pracuję</h2>
-          <p data-i18n="about.p.how">Szybko i przejrzyście. Na brief odpowiadam w 24 godziny z planem i konkretną wyceną. Postęp widzisz na żywo i zgłaszasz uwagi na bieżąco. Strony buduję jako statyczne (Astro, React, Next.js) z backendem Supabase — ładują się natychmiast i dobrze pozycjonują w Google.</p>
-
-          <h2 data-i18n="about.projects">Zrealizowane projekty</h2>
-          <ul>{projects.map((p) => <li><a href={`/projekty/${p.slug}/`}>{p.title_pl}</a>{p.client && p.client !== p.title_pl ? ` — ${p.client}` : ''}</li>)}</ul>
-
-          <h2 data-i18n="about.h.editorial">Zasady redakcyjne bloga</h2>
-          <p data-i18n="about.p.editorial">Wpisy na blogu odpowiadają na realne pytania, które klienci zadają przed zleceniem strony — tematy wybieram na podstawie wyszukiwań w Google i rozmów z klientami. Nie wymyślam statystyk ani opinii klientów, podaję realne widełki cenowe, a starsze artykuły aktualizuję, gdy zmieniają się ceny lub technologie (data aktualizacji jest widoczna przy każdym wpisie). Blog nie zawiera reklam ani linków afiliacyjnych. Zdjęcia pochodzą z bibliotek na licencjach Creative Commons, z podaniem autora.</p>
-          <p><a href="/zasady-redakcyjne/" data-i18n="nav.editorial">Zasady redakcyjne</a> · <a href="/blog/" data-i18n="blog.h1">Blog o stronach internetowych, platformach i SEO</a></p>
-
-          <h2 data-i18n="about.h.contact">Kontakt</h2>
-          <p data-i18n="about.p.contact">Najszybciej przez formularz lub e-mail. Odpowiadam w ciągu 24 godzin w dni robocze.</p>
-          <div class="page-actions">
-            <a class="btn btn-dark" href="/kontakt/" data-i18n="about.cta">Napisz do mnie</a>
-            <a class="btn btn-white" href="/polityka-prywatnosci/" data-i18n="nav.privacy">Polityka prywatności</a>
-          </div>
-        </div>
-      </div>
+    <section class="block rows" data-depth="flat">
+      <Mascot name="20-strategy" class="rows-art" z={7} />
+      <div><h2 data-i18n="about.h.what">Czym się zajmuję</h2><p data-i18n="about.p.what">Całym procesem: od briefu i wyceny, przez projekt graficzny i kod, po wdrożenie na domenie i opiekę po starcie.</p></div>
+      <div><h2 data-i18n="about.h.how">Jak pracuję</h2><p data-i18n="about.p.how">Szybko i przejrzyście. Na brief odpowiadam w 24 godziny z planem i konkretną wyceną.</p></div>
+      <div><h2 data-i18n="about.h.stack">Technologie</h2><p>{STACK.join(', ')}</p></div>
+      <div><h2 data-i18n="nav.services">Usługi</h2><p>{services.map((sv, i) => <><a href={`/uslugi/${sv.slug}/`} {...lmRow(sv, 'title')}>{sv.title_pl}</a>{i < services.length - 1 ? ', ' : ''}</>)}</p></div>
+      <div><h2 data-i18n="about.h.editorial">Zasady redakcyjne bloga</h2><p><span data-i18n="about.p.editorial">Wpisy na blogu odpowiadają na realne pytania, które klienci zadają przed zleceniem strony.</span> <a href="/zasady-redakcyjne/" data-i18n="nav.editorial">Zasady redakcyjne</a></p></div>
+      <div><h2 data-i18n="about.h.contact">Kontakt</h2><p><a href={`mailto:${EMAIL}`}>{EMAIL}</a>{SOCIAL.map((so) => <>, <a href={so.url} rel="me noopener" target="_blank">{so.label}</a></>)}</p></div>
     </section>
+
+    <section class="block">
+      <h2 class="h-sec" data-i18n="about.projects">Zrealizowane projekty</h2>
+      <ul class="names">{projects.map((p) => <li><a href={`/projekty/${p.slug}/`} {...lmRow(p, 'title')}>{p.title_pl}</a></li>)}</ul>
+    </section>
+
+    {offer && <section class="block"><OfferCta offer={offer} source="about-offer" /></section>}
   </main>
   <SiteFooter services={services} settings={settings} />
   <script>

@@ -1,7 +1,9 @@
 ---
+import { ogFor } from '../../lib/og';
 import Base from '../../layouts/Base.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
-import Arrows from '../../components/Arrows.astro';
+import PageHead from '../../components/PageHead.astro';
+import Mascot from '../../components/Mascot.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
 import FaqList from '../../components/FaqList.astro';
 import ServiceCard from '../../components/ServiceCard.astro';
@@ -12,7 +14,7 @@ import { SITE } from '../../lib/site';
 
 const [settings, services, faq] = await Promise.all([fetchSettings(), fetchServices(), fetchFaq('home')]);
 const priceOf = (slug: string, fb: string) => services.find((sv) => sv.slug === slug)?.price_from || fb;
-const title = `Cennik: strony ${priceOf('strony-internetowe', 'od 3 500 zł')}, sklepy ${priceOf('sklepy-internetowe', 'od 8 000 zł')} | BarabashFlow`;
+const title = `Usługi i ceny: strony ${priceOf('strony-internetowe', 'od 3 500 zł')}, sklepy ${priceOf('sklepy-internetowe', 'od 8 000 zł')}`;
 const description = `Ile kosztuje strona? Strony ${priceOf('strony-internetowe', 'od 3 500 zł')}, sklepy ${priceOf('sklepy-internetowe', 'od 8 000 zł')}, platformy ${priceOf('platformy-i-aplikacje', 'od 15 000 zł')}, abonament od ${SUB_FROM} zł/mies. Wycena w 24 h.`;
 const crumbsLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
   { '@type': 'ListItem', position: 1, name: 'BarabashFlow', item: SITE + '/' },
@@ -20,37 +22,19 @@ const crumbsLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', 
 ] };
 const listLd = { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: services.map((sv, i) => ({ '@type': 'ListItem', position: i + 1, name: sv.title_pl, url: `${SITE}/uslugi/${sv.slug}/` })) };
 ---
-<Base title={title} description={description} jsonLd={[crumbsLd, listLd]}>
+<Base title={title} description={description} ogImage={ogFor('uslugi')} jsonLd={[crumbsLd, listLd]}>
   <SiteHeader active="services" />
-  <main class="container">
-    <section class="sec">
-      <div class="sec-inner page-head">
-        <Arrows />
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">BarabashFlow</a><span>/</span><span data-i18n="nav.services">Usługi</span></nav>
-        <span class="kicker" data-i18n="nav.services">Usługi</span>
-        <h1 data-i18n="services.h1">Usługi: strony, sklepy, platformy i opieka</h1>
-        <p class="lead" data-i18n="services.lead">Cztery obszary, jeden wykonawca. Wybierz to, czego potrzebujesz — albo napisz, a doradzę.</p>
-      </div>
-    </section>
-    <div class="divider" aria-hidden="true"></div>
-    <section class="sec">
-      <div class="sec-inner">
-        <div class="services-grid">
-          {services.map((sv, i) => <ServiceCard sv={sv} i={i} />)}
-        </div>
-      </div>
-    </section>
-    <div class="divider" aria-hidden="true"></div>
+  <main>
+    <PageHead art="14-maintenance" tone="sky">
+      <Fragment slot="crumbs"><a href="/">BarabashFlow</a><span data-i18n="nav.services">Usługi</span></Fragment>
+      <h1 data-i18n="services.h1">Usługi: strony, sklepy, platformy i opieka</h1>
+    </PageHead>
+    <section class="block-tight"><h2 class="sr" data-i18n="nav.services">Usługi</h2><div class="svc-grid">{services.map((sv) => <ServiceCard sv={sv} />)}</div></section>
     <AbonamentBanner />
     {faq.length > 0 && (
-      <section class="sec">
-        <div class="sec-inner sec-pad">
-          <div class="sec-head is-center">
-            <span class="kicker" data-i18n="home.faq.kicker">FAQ</span>
-            <h2 class="h-sec is-center" data-i18n="home.faq.title">Częste pytania</h2>
-          </div>
-          <FaqList items={faq} />
-        </div>
+      <section class="block panel faq" data-depth="flat">
+        <div class="faq-side"><h2 class="h-sec" data-i18n="home.faq.title">Częste pytania</h2><Mascot name="25-support" drift={-20} z={9} /></div>
+        <FaqList items={faq} />
       </section>
     )}
   </main>

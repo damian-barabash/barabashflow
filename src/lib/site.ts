@@ -38,6 +38,7 @@ export const personLd = {
   url: AUTHOR_URL,
   email: `mailto:${EMAIL}`,
   jobTitle: 'Web Developer',
+  knowsLanguage: ['pl', 'en', 'ru'],
   knowsAbout: ['Web development', 'Next.js', 'Astro', 'Supabase', 'React', 'Three.js', 'UI/UX', 'SEO'],
   worksFor: { '@id': ORG_ID },
   sameAs: SAME_AS,
@@ -45,17 +46,21 @@ export const personLd = {
 };
 
 export const organizationLd = {
-  '@type': ['Organization', 'ProfessionalService'],
+  '@type': 'Organization',
   '@id': ORG_ID,
   name: SITE_NAME,
+  alternateName: ['Barabash Flow', 'barabashflow.pl'],
+  description: 'Studio Damiana Barabasha z Warszawy. Projektuje i buduje strony internetowe, sklepy, platformy i aplikacje webowe dla firm.',
   url: SITE,
   logo: `${SITE}/assets/img/logo.png`,
-  image: `${SITE}/assets/img/og.png`,
+  image: `${SITE}/assets/img/og/home.jpg`,
   email: EMAIL,
   founder: { '@id': PERSON_ID },
   sameAs: SAME_AS,
-  areaServed: 'PL',
-  serviceType: ['Tworzenie stron internetowych', 'Platformy internetowe', 'Aplikacje webowe', 'Sklepy internetowe'],
+  areaServed: { '@type': 'Country', name: 'Polska' },
+  knowsLanguage: ['pl', 'en', 'ru'],
+  makesOffer: ['strony-internetowe', 'sklepy-internetowe', 'platformy-i-aplikacje', 'cms-seo-opieka']
+    .map((x) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', '@id': `${SITE}/uslugi/${x}/#service` } })),
   address: { '@type': 'PostalAddress', addressLocality: LOCATION.locality, addressCountry: LOCATION.country },
   contactPoint: {
     '@type': 'ContactPoint',

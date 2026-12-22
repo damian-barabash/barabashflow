@@ -384,7 +384,7 @@ function renderPhotos() {
     const b = e.target.closest('[data-ph]'); if (!b) return;
     const slot = b.closest('[data-i]'); const i = Number(slot.dataset.i);
     const act = b.dataset.ph;
-    if (act === 'rm') { const ph = P.photos[i]; if (ph.existing) ph.removed = true, (P.draft._removedPhotos ||= []).push(ph.existing); P.photos.splice(i, 1); }
+    if (act === 'rm') { const ph = P.photos[i]; if (ph.existing) ph.removed = true, (P.draft._removedPhotos ||= []).push(ph.existing); if (ph.existing && ph.existing.storage_path === P.draft.cover_path) P.draft.cover_path = null; P.photos.splice(i, 1); }
     if (act === 'left' && i > 0) [P.photos[i - 1], P.photos[i]] = [P.photos[i], P.photos[i - 1]];
     if (act === 'right' && i < P.photos.length - 1) [P.photos[i + 1], P.photos[i]] = [P.photos[i], P.photos[i + 1]];
     if (act === 'cover') { const ph = P.photos[i]; P.draft.cover_path = ph.existing ? ph.existing.storage_path : null; if (!ph.existing) { P.photos.splice(i, 1); P.photos.unshift(ph); } }

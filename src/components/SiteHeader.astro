@@ -1,15 +1,17 @@
 ---
-// Sticky white header: brand | nav | lang + CTA. Burger under 1024px.
+// Header bar split into cells: brand | links | language | quote. Under 1100px
+// the links move into a full-screen sheet opened by the burger.
 export interface Props {
   active?: 'home' | 'sub' | 'services' | 'projects' | 'blog' | 'about' | 'contact' | 'privacy' | 'none';
 }
 import { EMAIL } from '../lib/site';
 import { T, tr, SUB_URL } from '../lib/abonament';
+import Mascot from './Mascot.astro';
 const { active = 'none' } = Astro.props;
-const items: { key: Props['active']; href: string; label: string; i18n: string; isNew?: boolean }[] = [
+const items: { key: Props['active']; href: string; label: string; i18n?: string; lm?: any }[] = [
   { key: 'home', href: '/', label: 'Strona główna', i18n: 'nav.home' },
   { key: 'services', href: '/uslugi/', label: 'Usługi', i18n: 'nav.services' },
-  { key: 'sub', href: SUB_URL, label: T.navLabel.pl, i18n: '', isNew: true },
+  { key: 'sub', href: SUB_URL, label: T.navLabel.pl, lm: tr(T.navLabel) },
   { key: 'projects', href: '/projekty/', label: 'Projekty', i18n: 'nav.projects' },
   { key: 'blog', href: '/blog/', label: 'Blog', i18n: 'nav.blog' },
   { key: 'about', href: '/o-mnie/', label: 'O mnie', i18n: 'nav.about' },
@@ -17,30 +19,23 @@ const items: { key: Props['active']; href: string; label: string; i18n: string; 
 ];
 ---
 <header class="site-header">
-  <div class="container header-inner">
+  <div class="hbar">
     <a class="brand" href="/" aria-label="BarabashFlow — strona główna">
-      <img class="brand-logo" src="/assets/img/logo.png" alt="Logo BarabashFlow" width="24" height="30" draggable="false" />
-      <span>barabashflow<span class="brand-tm">™</span></span>
+      <img src="/assets/img/logo.png" alt="" width="24" height="30" draggable="false" />
+      <span>barabashflow</span>
     </a>
     <nav class="site-nav" aria-label="Nawigacja">
       {items.map((it, i) => (
-        <a href={it.href} aria-current={active === it.key ? 'page' : undefined} style={`--i:${i}`}><span class="ni" aria-hidden="true">0{i + 1}</span>{it.isNew ? <span class="nl" {...tr(T.navLabel)}>{it.label}</span> : <span class="nl" data-i18n={it.i18n}>{it.label}</span>}{it.isNew && <em class="nav-new" aria-hidden="true">new</em>}</a>
+        <a href={it.href} class={it.key === 'home' ? 'is-home' : undefined} aria-current={active === it.key ? 'page' : undefined} style={`--i:${i}`}><span class="nl" data-i18n={it.i18n} {...(it.lm || {})}>{it.label}</span>{it.key === 'sub' && <span class="new" {...tr(T.isNew)}>{T.isNew.pl}</span>}</a>
       ))}
-      <div class="nav-extra" style={`--i:${items.length}`}>
-        <a class="nav-mail" href={`mailto:${EMAIL}`}>{EMAIL}</a>
-        <a class="btn btn-lime" href="/kontakt/" data-i18n="nav.cta">Wycena projektu</a>
+      <div class="nav-extra">
+        <div><a class="btn" href="/kontakt/" data-quote data-offer-source="menu"><span data-i18n="hero.cta">Wyceń projekt</span></a>
+        <a class="nav-mail" href={`mailto:${EMAIL}`}>{EMAIL}</a></div>
+        <Mascot name="02-welcome" />
       </div>
     </nav>
-    <div class="header-actions">
-      <div class="lang-switch" aria-label="Język / Language"></div>
-      <a class="btn btn-dark" href="/kontakt/" data-i18n="nav.cta">Wycena projektu</a>
-      <button class="nav-burger" id="nav-burger" type="button" aria-label="Menu" aria-expanded="false">
-        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <path class="l1" d="M3 6.5h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-          <path class="l2" d="M3 10h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-          <path class="l3" d="M3 13.5h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-        </svg>
-      </button>
-    </div>
+    <div class="lang-switch" aria-label="Język / Language"></div>
+    <a class="hcta" href="/kontakt/" data-quote data-offer-source="header"><span data-i18n="hero.cta">Wyceń projekt</span></a>
+    <button class="nav-burger" id="nav-burger" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
   </div>
 </header>

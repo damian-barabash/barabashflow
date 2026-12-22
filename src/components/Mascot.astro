@@ -1,0 +1,9 @@
+---
+// One of the 30 mascot drawings (public/assets/mascot, built by
+// scripts/mascot/build.mjs). Animation lives inside the SVG file.
+import sizes from '../lib/mascot-sizes.json';
+export interface Props { name: string; class?: string; eager?: boolean; drift?: number; sink?: number; z?: number }
+const { name, class: cls = '', eager = false, drift, sink, z } = Astro.props;
+const [w, h] = (sizes as Record<string, number[]>)[name];
+---
+<img class={`mc ${cls}`} src={`/assets/mascot/${name}.svg`} width={w} height={h} alt="" aria-hidden="true" draggable="false" data-drift={drift} data-sink={sink} data-z={z} decoding="async" loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} />

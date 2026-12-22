@@ -27,7 +27,9 @@ export function bindInboxUI() {
   });
 }
 
-const SOURCE_LABEL = { footer: 'formularz w stopce', website: 'strona główna', 'kontakt-page': 'strona Kontakt', 'mascot-bot': 'maskotka' };
+const SOURCE_LABEL = { footer: 'formularz w stopce', website: 'strona główna', 'kontakt-page': 'strona Kontakt', 'mascot-bot': 'maskotka',
+  menu: 'menu w telefonie', cennik: 'strona Cennik', quote: 'okienko wyceny', hero: 'przycisk na górze strony głównej', header: 'przycisk w menu', 'home-process': 'strona główna, etapy pracy', 'blog-kalkulator': 'kalkulator w blogu', oferta: 'propozycja (oferta)',
+  abonament: 'strona Abonament', 'about-offer': 'strona O mnie', 'blog-offer': 'oferta w artykule', 'blog-training': 'oferta w artykule' };
 
 export function renderInbox() {
   const list = $('#inbox-list'); if (!list) return;

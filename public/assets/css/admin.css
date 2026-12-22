@@ -571,3 +571,5 @@ details[open].adv > summary::before { content: '▾ '; }
 .home-star.is-off { color: var(--muted); background: transparent; }
 .home-star.is-off:hover { color: var(--ink); border-color: var(--ink); }
 @media (max-width: 760px) { .hp-actions, .hp-actions .btn { width: 100%; } }
+
+.field[hidden], .section[hidden] { display: none; }

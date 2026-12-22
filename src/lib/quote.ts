@@ -209,7 +209,7 @@ export function setupQuote() {
     for (let i = 0; i < 26; i++) {
       const p = document.createElement('i');
       const size = 3 + Math.round(Math.random() * 5);
-      p.style.cssText = `width:${size}px;height:${size}px;left:${ox}px;top:${oy}px;background:${i % 3 ? 'var(--lime)' : 'var(--ink)'}`;
+      p.style.cssText = `width:${size}px;height:${size}px;left:${ox}px;top:${oy}px;background:${i % 3 ? 'var(--blue)' : 'var(--ink)'}`;
       layer.appendChild(p);
       const r0 = 120 + Math.random() * Math.max(cr.width, cr.height) * 0.55;
       const a0 = Math.random() * Math.PI * 2;
@@ -236,7 +236,7 @@ export function setupQuote() {
     for (let i = 0; i < 18; i++) {
       const p = document.createElement('i');
       const size = 4 + Math.round(Math.random() * 5);
-      p.style.cssText = `width:${size}px;height:${size}px;left:${x}px;top:${y}px;background:${i % 3 ? 'var(--lime)' : 'var(--ink)'}`;
+      p.style.cssText = `width:${size}px;height:${size}px;left:${x}px;top:${y}px;background:${i % 3 ? 'var(--blue)' : 'var(--ink)'}`;
       layer.appendChild(p);
       const a = (i / 18) * Math.PI * 2 + Math.random() * 0.3;
       const d = 70 + Math.random() * 90;

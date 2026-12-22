@@ -1,8 +1,9 @@
 // Project reel (ProjectReel.astro).
 // Desktop (≥901px): the section is pinned; page scroll drives a float index
 // `pos` that bends the covers around a drum (CSS 3D, no WebGL), slides the
-// giant title band and swaps the info panel. Gentle snap to the nearest work
-// when the scroll comes to rest.
+// title band and swaps the info panel. When the scroll rests just short of a
+// work it glides on to it, only ever in the direction of travel: snapping back
+// used to cancel slow wheels and arrow keys and trapped the page.
 // Phones: native horizontal scroll-snap track (no scroll hijacking); its
 // scrollLeft drives the same `pos`, cards curve with rotateY.
 // Perf: transforms/opacity only, rAF runs only while the reel is on screen
@@ -41,7 +42,7 @@ function mount(root: HTMLElement) {
   let top0 = 0, stepPx = 1, cardStep = 1, cardH = 300, bandW = 0;
   let centers: number[] = [];
   const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
-  let snapT = 0;
+  let snapT = 0, lastY = 0, dir = 0;
 
   function measure() {
     const hdr = (document.querySelector('.site-header') as HTMLElement | null)?.offsetHeight || 0;
@@ -90,7 +91,8 @@ function mount(root: HTMLElement) {
         const isA = ad < 0.5;
         const tx = isA ? tilt.x * (1 - ad * 2) : 0, ty = isA ? tilt.y * (1 - ad * 2) : 0;
         card.style.transform = `translate3d(-50%, calc(-50% + ${y.toFixed(1)}px), ${z.toFixed(1)}px) rotateX(${(-a * 57.2958 - ty * 5).toFixed(2)}deg) rotateY(${(tx * 7).toFixed(2)}deg)`;
-        card.style.opacity = String(clamp(1.3 - ad * 0.5, 0, 1).toFixed(3));
+        // past works fade at once: the name sits where they would pass
+        card.style.opacity = String(clamp(d < 0 ? 1 - ad * 1.8 : 1.3 - ad * 0.5, 0, 1).toFixed(3));
         card.style.zIndex = String(100 - Math.round(ad * 10));
       } else {
         const rot = rm ? 0 : clamp(-d * 32, -64, 64);
@@ -131,16 +133,17 @@ function mount(root: HTMLElement) {
     else track.scrollTo({ left: i * cardStep, behavior: reduced() ? 'auto' : 'smooth' });
   }
 
-  // Desktop: settle on the nearest work once the scroll rests inside the reel.
+  // Desktop: settle on the work just ahead once the scroll rests in the reel.
   function scheduleSnap() {
     clearTimeout(snapT);
+    if (scrollY !== lastY) { dir = scrollY > lastY ? 1 : -1; lastY = scrollY; }
     if (!desk || reduced()) return;
     snapT = window.setTimeout(() => {
       const tg = (window.scrollY - top0) / stepPx;
       if (tg <= 0.02 || tg >= N - 1.02) return;
-      const i = Math.round(tg);
-      if (Math.abs(tg - i) > 0.015) go(i);
-    }, 200);
+      const ahead = (Math.round(tg) - tg) * dir;
+      if (ahead > 0.015 && ahead < 0.35) go(Math.round(tg));
+    }, 260);
   }
 
   // Clicks: other work → bring it to the centre; the active one → its page.

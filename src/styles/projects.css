@@ -1,0 +1,47 @@
+/* Portfolio list (/projekty/) and case pages: every project owns one flat colour. */
+.plist { border-bottom: 1px solid var(--line); }
+.prow { position: relative; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(20px, 2.4vw, 40px); padding: clamp(14px, 1.4vw, 22px) 0 clamp(28px, 3.4vw, 56px); border-top: 1px solid var(--line); }
+.prow-info { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: 0 0 4px calc(var(--pad) - var(--gutter) / 2); }
+.prow-name { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.prow h2 { font-size: clamp(28px, 3vw, 48px); overflow-wrap: anywhere; }
+.ptag { padding: 7px 12px; border-radius: 8px; background: var(--white); font-size: 14.5px; line-height: 1.25; color: var(--text); }
+.prow dl { display: grid; gap: 20px; }
+.prow dl > div { display: flex; flex-direction: column; }
+.prow dd { font: 500 clamp(27px, 3.8vw, 60px)/1 var(--display); white-space: nowrap; letter-spacing: -.038em; }
+.prow dt { margin-top: 6px; font-size: 14.5px; line-height: 1.3; color: var(--text); max-width: 30ch; }
+.prow-pic { position: relative; aspect-ratio: 16 / 10; border-radius: var(--r); background: var(--pc); }
+.prow-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pmore { margin-top: clamp(40px, 5vw, 80px); }
+/* round label that follows the mouse over the pictures */
+.pcur { position: fixed; z-index: 70; left: 0; top: 0; display: grid; place-items: center; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; background: var(--ink); color: #fff; font: 500 16px/1 var(--body); pointer-events: none; opacity: 0; }
+.pcur span { transition: none; }
+
+/* case page */
+.pname { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; min-height: clamp(380px, calc(100svh - 98px), 820px); padding: clamp(20px, 2.4vw, 38px); border-radius: 24px; background: var(--pc); color: var(--pt); overflow: hidden; }
+.pname .crumbs, .pname .crumbs * { color: inherit; opacity: 1; }
+.pname h1 { font-weight: 600; font-size: min(calc((min(100vw, 1760px) - 2 * var(--gutter) - 2 * clamp(20px, 2.4vw, 38px)) / var(--len) * .985), 46svh); line-height: .86; letter-spacing: -.055em; word-spacing: 0; text-wrap: initial; overflow-wrap: normal; margin: 0 0 .04em -.05em; }
+.pname h1 > span { display: block; white-space: nowrap; }
+.pintro { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 28px clamp(24px, 4vw, 72px); align-items: end; padding: clamp(28px, 4vw, 64px) calc(var(--pad) - var(--gutter) / 2) clamp(36px, 4.6vw, 72px); }
+.pintro .lead { font: 500 clamp(26px, 3.2vw, 52px)/1.06 var(--display); letter-spacing: -.032em; color: var(--ink); max-width: 24ch; }
+.pintro .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; padding: 0; } .pintro .facts > div { padding: 0; }
+.pintro .btn { margin-top: 28px; }
+.proj-cover img { height: auto; }
+.proj-cover, .gallery-1 .g { background: var(--pc); }
+.gallery-1 { display: grid; gap: var(--gap); }
+.gallery-1 .g img { height: auto; }
+.pnext { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; min-height: clamp(280px, 34vw, 520px); padding: clamp(20px, 2.4vw, 38px); border-radius: 24px; background: var(--pc); color: var(--pt); }
+.pnext strong { font: 600 min(calc((min(100vw, 1760px) - 2 * var(--gutter) - 2 * clamp(20px, 2.4vw, 38px)) / var(--len) * .985), 40vw)/.86 var(--display); letter-spacing: -.055em; white-space: nowrap; margin-left: -.05em; } .pnext strong > span { display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .pname h1 { clip-path: inset(-10% -5% -4% -5%); }
+  .pname h1 > span { animation: pn-up 1s cubic-bezier(.16, 1, .3, 1) backwards; } .pname h1 > span:nth-child(2) { animation-delay: .08s; }
+}
+@keyframes pn-up { from { translate: 0 105%; } }
+@media (max-width: 860px) {
+  .prow { grid-template-columns: minmax(0, 1fr); gap: 16px; } .prow-pic { order: -1; }
+  .prow { border-top: 0; padding: 0 0 36px; } .prow-info { gap: 18px; padding-inline: 8px; } .prow-name { gap: 10px; }
+  .prow dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .pintro { grid-template-columns: minmax(0, 1fr); }
+  .pname { min-height: min(62svh, 520px); border-radius: 20px; }
+}
+
+.prow-name p { max-width: 36ch; font-size: 16px; line-height: 1.4; color: var(--text); }

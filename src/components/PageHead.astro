@@ -1,0 +1,15 @@
+---
+// Head of every inner page: a white tile with the title and a grey tile
+// where the mascot does his thing. Default slot = h1 + lead + actions.
+import Mascot from './Mascot.astro';
+export interface Props { art?: string; tone?: 'sky' | 'sun' | 'mist' | 'blue' | 'white'; class?: string }
+const { art, tone = 'sky', class: cls = '' } = Astro.props;
+---
+<section class={`phead ${art || Astro.slots.has('scene') ? '' : 'is-solo'} ${cls}`}>
+  <div class="tile phead-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><slot name="crumbs" /></nav>
+    <div class="phead-copy"><slot /></div>
+  </div>
+  {art && <div class={`tile is-${tone} phead-art`} data-depth><span class="clip"><Mascot name={art} eager sink={0.09} z={12} /></span></div>}
+  {Astro.slots.has('scene') && <div class="tile phead-scene" data-depth><slot name="scene" /></div>}
+</section>

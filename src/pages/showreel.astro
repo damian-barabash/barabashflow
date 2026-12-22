@@ -1,0 +1,43 @@
+---
+// Watch page: the video is the main content, loads without any click and has
+// its own URL — what search engines require to index a video.
+import Base from '../layouts/Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { fetchSettings, fetchServices, fetchProjects, lmRow } from '../lib/content';
+import { ogFor } from '../lib/og';
+import { SITE, ORG_ID, PERSON_ID } from '../lib/site';
+const [settings, services, projects] = await Promise.all([fetchSettings(), fetchServices(), fetchProjects()]);
+const url = `${SITE}/showreel/`;
+const title = 'Showreel: strony, sklepy i platformy | BarabashFlow';
+const description = '35 sekund o tym, co projektuję i buduję: strony firmowe, sklepy, portale i aplikacje. Obejrzyj film, a potem otwórz opisy projektów, które w nim widać.';
+const L = ([pl, en, ru]: string[]) => ({ 'data-lm-pl': pl, 'data-lm-en': en, 'data-lm-ru': ru });
+const videoLd = {
+  '@context': 'https://schema.org', '@type': 'VideoObject', '@id': `${url}#video`, name: 'Showreel BarabashFlow: strony, sklepy i platformy', description,
+  thumbnailUrl: [`${SITE}/assets/video/poster.jpg`], uploadDate: '2026-12-22T12:00:00+01:00', duration: 'PT35S', width: 1920, height: 1080,
+  contentUrl: `${SITE}/assets/video/showreel-1080.mp4`, url, inLanguage: 'pl', creator: { '@id': PERSON_ID }, publisher: { '@id': ORG_ID }, mainEntityOfPage: url,
+};
+const crumbsLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+  { '@type': 'ListItem', position: 1, name: 'BarabashFlow', item: SITE + '/' },
+  { '@type': 'ListItem', position: 2, name: 'Showreel', item: url },
+] };
+---
+<Base title={title} description={description} ogImage={ogFor('home')} jsonLd={[videoLd, crumbsLd]}>
+  <SiteHeader active="none" />
+  <main>
+    <section class="watch">
+      <video controls playsinline preload="metadata" poster="/assets/video/poster.jpg" width="1920" height="1080" src="/assets/video/showreel-1080.mp4"></video>
+      <h1>Showreel</h1>
+      <p class="lead" {...L(['35 sekund o tym, co projektuję i buduję: strony firmowe, sklepy, portale i aplikacje.', '35 seconds of what I design and build: company websites, stores, portals and apps.', '35 секунд о том, что я проектирую и создаю: сайты компаний, магазины, порталы и приложения.'])}>35 sekund o tym, co projektuję i buduję: strony firmowe, sklepy, portale i aplikacje.</p>
+    </section>
+    <section class="block">
+      <h2 class="h-sec" {...L(['Projekty', 'Projects', 'Проекты'])}>Projekty</h2>
+      <ul class="names">{projects.map((p) => <li><a href={`/projekty/${p.slug}/`} {...lmRow(p, 'title')}>{p.title_pl}</a></li>)}</ul>
+    </section>
+  </main>
+  <SiteFooter services={services} settings={settings} />
+  <script>
+    import { mountShell } from '../lib/shell';
+    mountShell();
+  </script>
+</Base>

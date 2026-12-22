@@ -1,14 +1,20 @@
 ---
+import { ogFor } from '../../lib/og';
 import Base from '../../layouts/Base.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
-import Arrows from '../../components/Arrows.astro';
+import ServiceScene from '../../components/ServiceScene.astro';
+import Mascot from '../../components/Mascot.astro';
+import PageHead from '../../components/PageHead.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
 import ServiceCard from '../../components/ServiceCard.astro';
+import FaqList from '../../components/FaqList.astro';
+import { serviceFaq, faqLd } from '../../lib/service-faq';
 import OfferCta from '../../components/OfferCta.astro';
 import { caseFor } from '../../lib/offer';
-import { sceneFor } from '../../lib/scenes';
+import { serviceArt } from '../../lib/service-art';
 import { fetchSettings, fetchServices, fetchProjects, md, lmRow, type Service, type Project, type Settings } from '../../lib/content';
+import { parsePrice } from '../../lib/estimate-model';
 import { SITE, ORG_ID } from '../../lib/site';
 
 export async function getStaticPaths() {
@@ -21,8 +27,10 @@ export async function getStaticPaths() {
 const { service: sv, services, settings, projects, featured } = Astro.props as { service: Service; services: Service[]; settings: Settings; projects: Project[]; featured: Project | null };
 const title = `${sv.title_pl} — ${sv.price_from ? sv.price_from + ' | ' : ''}BarabashFlow`;
 const description = (sv.tagline_pl || '').slice(0, 158);
+const faq = serviceFaq(sv.slug);
 const others = services.filter((x) => x.slug !== sv.slug);
-const idx = Math.max(0, services.findIndex((x) => x.slug === sv.slug));
+const art = serviceArt(sv.slug, services.findIndex((x) => x.slug === sv.slug));
+const price = parsePrice(sv.price_from), monthly = /mies/.test(sv.price_from || '');
 const serviceLd = {
   '@context': 'https://schema.org',
   '@type': 'Service',
@@ -31,9 +39,12 @@ const serviceLd = {
   description,
   serviceType: sv.title_pl,
   provider: { '@id': ORG_ID },
-  areaServed: 'PL',
+  areaServed: { '@type': 'Country', name: 'Polska' },
   url: `${SITE}/uslugi/${sv.slug}/`,
-  ...(sv.price_from ? { offers: { '@type': 'Offer', priceCurrency: 'PLN', description: sv.price_from } } : {}),
+  ...(price ? { offers: { '@type': 'Offer', url: `${SITE}/uslugi/${sv.slug}/`, priceSpecification: {
+    '@type': monthly ? 'UnitPriceSpecification' : 'PriceSpecification', minPrice: price, priceCurrency: 'PLN', valueAddedTaxIncluded: false,
+    ...(monthly ? { unitCode: 'MON' } : {}),
+  } } } : {}),
 };
 const crumbsLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
   { '@type': 'ListItem', position: 1, name: 'BarabashFlow', item: SITE + '/' },
@@ -41,61 +52,43 @@ const crumbsLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', 
   { '@type': 'ListItem', position: 3, name: sv.title_pl, item: `${SITE}/uslugi/${sv.slug}/` },
 ] };
 ---
-<Base title={title} description={description} jsonLd={[serviceLd, crumbsLd]}>
+<Base title={title} description={description} ogImage={ogFor(sv.slug)} jsonLd={[serviceLd, ...(faq.length ? [faqLd(faq)] : []), crumbsLd]}>
   <SiteHeader active="services" />
-  <main class="container">
-    <section class="sec">
-      <div class="sec-inner page-head">
-        <Arrows />
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">BarabashFlow</a><span>/</span><a href="/uslugi/" data-i18n="nav.services">Usługi</a><span>/</span><span {...lmRow(sv, 'title')}>{sv.title_pl}</span></nav>
-        <span class="kicker" data-i18n="nav.services">Usługi</span>
-        <h1 {...lmRow(sv, 'title')}>{sv.title_pl}</h1>
-        <p class="lead" {...lmRow(sv, 'tagline')}>{sv.tagline_pl}</p>
-        <OfferCta offer={{ kind: 'offer', service: sv, project: featured }} mode="service" source={`service-${sv.slug}`} />
-      </div>
-    </section>
-    <div class="divider" aria-hidden="true"></div>
-    <section class="sec">
-      <div class="sec-inner sec-pad">
-        <div class="svc-detail">
-          <div class="svc-body">
-            <div data-locale="pl" set:html={md(sv.description_pl)} />
-            {sv.description_en && <div data-locale="en" hidden set:html={md(sv.description_en)} />}
-            {sv.description_ru && <div data-locale="ru" hidden set:html={md(sv.description_ru)} />}
-          </div>
-          <aside class="svc-aside">
-            <div class="svc svc-solo is-live" aria-hidden="true"><div class="svc-stage"><div class={`svc-scene sc-${(idx % 4) + 1}`} set:html={sceneFor(idx)} /></div></div>
-          </aside>
-        </div>
+  <main>
+    <PageHead>
+      <ServiceScene slot="scene" slug={sv.slug} />
+      <Fragment slot="crumbs"><a href="/">BarabashFlow</a><a href="/uslugi/" data-i18n="nav.services">Usługi</a></Fragment>
+      <h1 {...lmRow(sv, 'title')}>{sv.title_pl}</h1>
+      <p class="lead" {...lmRow(sv, 'tagline')}>{sv.tagline_pl}</p>
+    </PageHead>
+    <section class="block-tight"><OfferCta offer={{ kind: 'offer', service: sv, project: featured }} mode="service" source={`service-${sv.slug}`} /></section>
+    <section class="block svc-desc" data-depth="flat">
+      <Mascot name={art} z={8} />
+      <div class="prose">
+      <div data-locale="pl" set:html={md(sv.description_pl)} />
+      {sv.description_en && <div data-locale="en" hidden set:html={md(sv.description_en)} />}
+      {sv.description_ru && <div data-locale="ru" hidden set:html={md(sv.description_ru)} />}
       </div>
     </section>
     {projects.length > 0 && (
-      <>
-        <div class="divider" aria-hidden="true"></div>
-        <section class="sec">
-          <div class="sec-inner is-grey sec-pad">
-            <div class="sec-head is-split">
-              <div>
-                <span class="kicker is-white" data-i18n="nav.projects">Projekty</span>
-                <h2 class="h-sec" style="margin-top:18px" data-i18n="services.projects">Projekty z tej usługi</h2>
-              </div>
-              <a class="btn btn-white" href="/projekty/" data-i18n="home.projects.all">Wszystkie projekty</a>
-            </div>
-            <div class="projects-grid">{projects.map((p) => <ProjectCard p={p} />)}</div>
-          </div>
-        </section>
-      </>
+      <section class="block">
+        <div class="h-row">
+          <h2 class="h-sec" data-i18n="services.projects">Projekty z tej usługi</h2>
+          <a class="link" href="/projekty/" data-i18n="home.projects.all">Wszystkie projekty</a>
+        </div>
+        <div class="projects-grid">{projects.slice(0, 6).map((p) => <ProjectCard p={p} />)}</div>
+        {projects.length > 6 && <ul class="names svc-more">{projects.slice(6).map((p) => <li><a href={`/projekty/${p.slug}/`} {...lmRow(p, 'title')}>{p.title_pl}</a></li>)}</ul>}
+      </section>
     )}
-    <div class="divider" aria-hidden="true"></div>
-    <section class="sec">
-      <div class="sec-inner">
-        <div class="sec-head is-center" style="padding: clamp(32px,5vw,64px) 18px 0; margin-bottom: 32px;">
-          <h2 class="h-sub" data-i18n="services.other">Pozostałe usługi</h2>
-        </div>
-        <div class="services-grid">
-          {others.map((o) => <ServiceCard sv={o} i={services.findIndex((x) => x.slug === o.slug)} />)}
-        </div>
-      </div>
+    {faq.length > 0 && (
+      <section class="block panel faq" data-depth="flat">
+        <div class="faq-side"><h2 class="h-sec" data-i18n="home.faq.title">Częste pytania</h2><Mascot name="25-support" drift={-20} z={9} /><a class="link" href="/cennik/" data-i18n="nav.pricing">Cennik</a></div>
+        <FaqList items={faq} />
+      </section>
+    )}
+    <section class="block">
+      <h2 class="h-sec" data-i18n="services.other">Pozostałe usługi</h2>
+      <div class="svc-grid is-3">{others.map((o) => <ServiceCard sv={o} />)}</div>
     </section>
   </main>
   <SiteFooter services={services} settings={settings} />

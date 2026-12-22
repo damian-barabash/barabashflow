@@ -4,7 +4,10 @@
 // PL is rendered in the markup; EN/RU travel in data-lm-* attributes and
 // hidden [data-locale] blocks and are swapped client-side (see shell.ts).
 import { restGet, mediaUrl } from './supabase';
+import { cleanMd } from './sanitize';
 import { marked } from 'marked';
+import COLORS from './project-colors.json';
+import WIDTHS from './name-widths.json';
 
 export type L = 'pl' | 'en' | 'ru';
 export const LOCALES: L[] = ['pl', 'en', 'ru'];
@@ -63,6 +66,7 @@ export async function fetchProjects(): Promise<Project[]> {
     restGet<Project>('projects?select=*&is_published=eq.true&order=sort_order.asc'),
     restGet<Photo>('project_photos?select=*&order=sort_order.asc'),
   ]);
+  if (!projects.length) throw new Error('[build] no published projects returned');
   const byProject = new Map<string, Photo[]>();
   for (const ph of photos) {
     if (!byProject.has(ph.project_id)) byProject.set(ph.project_id, []);
@@ -77,12 +81,41 @@ export async function fetchProjects(): Promise<Project[]> {
   }));
 }
 
+// The project's flat colour (project-colors.json; unknown slugs get ink) and the
+// text colour that reads better on it.
+export function projectColor(p: Project): { bg: string; fg: string } {
+  const bg = (COLORS as Record<string, string>)[p.slug] || '#17171c';
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return { bg, fg: 1.05 / (l + 0.05) >= 3.4 ? '#ffffff' : '#17171c' };
+}
+
+// A name set across the full width: one line, or two when it is long.
+export function nameLines(title: string): string[] {
+  const w = title.replace(/\s*·\s*/g, ' ').split(/\s+/);
+  if (w.length < 2 || title.length < 11) return [w.join(' ')];
+  let best = [w.join(' ')], len = Infinity;
+  for (let i = 1; i < w.length; i++) {
+    const l = [w.slice(0, i).join(' '), w.slice(i).join(' ')], m = Math.max(l[0].length, l[1].length);
+    if (m < len) { len = m; best = l; }
+  }
+  return best;
+}
+
+// Width of the longest line in em (Wix Madefor Display 600, tracking -.055em), so
+// CSS can set the name exactly as wide as its tile.
+export function nameWidth(title: string): number {
+  const w = (l: string) => [...l].reduce((a, c) => a + ((WIDTHS as Record<string, number>)[c] ?? 0.6) - 0.055, 0);
+  return +Math.max(...nameLines(title).map(w)).toFixed(3);
+}
+
 export function projectCover(p: Project): string | null {
   return mediaUrl(p.cover_path || p.photos[0]?.storage_path || null);
 }
 
 export async function fetchServices(): Promise<Service[]> {
   const rows = await restGet<Service>('services?select=*&is_published=eq.true&order=sort_order.asc');
+  if (!rows.length) throw new Error('[build] no published services returned');
   return rows.map((r) => ({ ...r, bullets_pl: r.bullets_pl || [], bullets_en: r.bullets_en || [], bullets_ru: r.bullets_ru || [] }));
 }
 
@@ -92,14 +125,14 @@ export async function fetchFaq(placement = 'home'): Promise<Faq[]> {
 
 // Markdown (services / project bodies) → HTML, same sanitising as the blog.
 export function md(src?: string | null): string {
-  const safe = String(src ?? '')
-    .replace(/<\s*\/?\s*(script|style|iframe|object|embed|form)[^>]*>/gi, '')
-    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, '');
+  const safe = cleanMd(src);
   return safe.trim() ? (marked.parse(safe, { async: false }) as string) : '';
 }
 
 // Plain-text project descriptions were written as paragraphs + "Zakres prac:"
 // lists; render them as markdown so line breaks survive.
+const isCaps = (l: string) => l.length < 80 && l.length > 3 && l === l.toUpperCase() && l !== l.toLowerCase();
+const isScope = (l: string) => /zakres|scope|work|объ[её]м|работ/i.test(l);
 export function textToMd(src?: string | null): string {
   const t = String(src ?? '').replace(/\r/g, '').trim();
   if (!t) return '';
@@ -107,9 +140,15 @@ export function textToMd(src?: string | null): string {
     .split(/\n{2,}/)
     .map((block) => {
       const lines = block.split('\n').map((x) => x.trim()).filter(Boolean);
-      // A heading-like ALL CAPS first line → h3.
-      if (lines.length > 1 && /^[A-ZĄĆĘŁŃÓŚŹŻ0-9 —–\-:]+$/.test(lines[0]) && lines[0].length < 80) {
-        return `### ${lines[0]}\n\n${lines.slice(1).map((l) => (l.startsWith('-') ? l : `- ${l}`)).join('\n')}`;
+      // ALL CAPS lines are headings; after "scope of work" come list items,
+      // everything before it is ordinary text. The first heading only repeats
+      // the project name, so it is dropped.
+      if (lines.length > 1 && isCaps(lines[0])) {
+        let list = false;
+        return lines.slice(isScope(lines[0]) ? 0 : 1).map((l) => {
+          if (isCaps(l)) { list = isScope(l); return `### ${l.charAt(0) + l.slice(1).toLowerCase()}`; }
+          return list && !l.startsWith('-') ? `- ${l}` : l;
+        }).reduce((out, l) => out + (out && l.startsWith('- ') && /(^|\n)- [^\n]*$/.test(out) ? '\n' : out ? '\n\n' : '') + l, '');
       }
       if (/^(zakres|scope|объ[её]м)/i.test(lines[0]) && lines.length > 1) {
         return `**${lines[0]}**\n\n${lines.slice(1).map((l) => (l.startsWith('-') ? l : `- ${l}`)).join('\n')}`;
@@ -117,6 +156,14 @@ export function textToMd(src?: string | null): string {
       return lines.join('  \n');
     })
     .join('\n\n');
+}
+
+// Service tiles show one short line: the tagline up to its first dash, relative
+// clause or "with…" part. It always follows the text typed in the admin.
+export function shortLine(src?: string | null): string {
+  const t = String(src ?? '').replace(/\s+/g, ' ').trim();
+  const at = t.slice(20).search(/ [—–] |, któr| that |, котор| z | with | с /);
+  return (at < 0 ? t : t.slice(0, 20 + at)).replace(/\.$/, '');
 }
 
 // First sentence — used where a project has no explicit tagline.
@@ -143,3 +190,11 @@ export function categoryLm(p: Project) {
     'data-lm-ru': p.category_ru || fb.ru,
   };
 }
+
+// "od 500 zł / mies." is typed in Polish in the admin; EN/RU get the same
+// number with a translated prefix and period.
+export const lmPrice = (p?: string | null) => {
+  const pl = p || '';
+  const tr = (from: string, month: string) => pl.replace(/^od(?=\s)/, from).replace(/mies\.?/, month);
+  return { 'data-lm-pl': pl, 'data-lm-en': tr('from', 'month'), 'data-lm-ru': tr('от', 'мес.') };
+};

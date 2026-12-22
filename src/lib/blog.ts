@@ -1,6 +1,7 @@
 // Blog data helpers — used at BUILD TIME by the /blog pages (SSG: every post
 // becomes a real static HTML page, which is the whole SEO point).
-import { SUPABASE_URL, SUPABASE_ANON_KEY, mediaUrl } from './supabase';
+import { mediaUrl, restGet } from './supabase';
+import { cleanMd } from './sanitize';
 import { marked } from 'marked';
 
 export interface BlogPost {
@@ -113,26 +114,14 @@ export function renderPostBody(
 const LIST_FIELDS =
   'slug,title_pl,title_en,title_ru,excerpt_pl,excerpt_en,excerpt_ru,cover_path,cover_alt,tags,published_at,updated_at,images';
 
-// Strict fetch: THROWS on any failure so the whole build goes red. The public
-// graph uses the forgiving restGet (page still renders without data), but for
-// the blog "forgiving" means silently deploying a site with missing posts —
-// a failed build gets retried/noticed, a quietly empty blog does not.
-async function restGetStrict<T>(path: string): Promise<T[]> {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-  });
-  if (!r.ok) throw new Error(`[blog build] Supabase fetch failed: HTTP ${r.status} for ${path}`);
-  return (await r.json()) as T[];
-}
-
 export async function fetchPostList(): Promise<BlogPost[]> {
-  return restGetStrict<BlogPost>(
+  return restGet<BlogPost>(
     `blog_posts?select=${LIST_FIELDS}&status=eq.published&order=published_at.desc&limit=1000`,
   );
 }
 
 export async function fetchAllPosts(): Promise<BlogPost[]> {
-  return restGetStrict<BlogPost>(
+  return restGet<BlogPost>(
     'blog_posts?select=*&status=eq.published&order=published_at.desc&limit=1000',
   );
 }
@@ -152,9 +141,7 @@ export function formatDatePl(iso: string): string {
 // Markdown -> HTML at build time. The content comes from our own worker via a
 // secret-gated Edge Function, but strip active-content tags anyway.
 export function renderMarkdown(md: string): string {
-  const safe = String(md ?? '')
-    .replace(/<\s*\/?\s*(script|style|iframe|object|embed|form)[^>]*>/gi, '')
-    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, '');
+  const safe = cleanMd(md);
   return marked.parse(safe, { async: false }) as string;
 }
 
@@ -165,7 +152,8 @@ export function clampTitle(s: string, max = 60): string {
   if (t.length <= max) return t;
   const cut = t.slice(0, max - 1);
   const at = Math.max(cut.lastIndexOf(' '), cut.lastIndexOf(':'), cut.lastIndexOf('—'));
-  return (at > 30 ? cut.slice(0, at) : cut).replace(/[\s:—,-]+$/, '') + '…';
+  // no ellipsis and no dangling one- or two-letter word
+  return (at > 30 ? cut.slice(0, at) : cut).replace(/(\s+\S{1,2})+$/, '').replace(/[\s:—–,-]+$/, '');
 }
 export function clampDescription(s: string, max = 158): string {
   const t = String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -198,25 +186,28 @@ export function wasUpdated(post: Pick<BlogPost, 'published_at' | 'updated_at'>):
   return Number.isFinite(pub) && Number.isFinite(upd) && upd - pub > 24 * 3600 * 1000;
 }
 
-// Related posts by tag overlap (case-insensitive), most recent first on ties;
-// falls back to the latest posts so every article gets a cluster section.
-export function relatedPosts(post: BlogPost, all: BlogPost[], n = 3): BlogPost[] {
+// Related posts for the whole blog at once: by shared tags, and among equals
+// the post with the fewest links to it so far. Posts nobody links to are then
+// added to their closest neighbour, so every article can be reached from another.
+export function relatedMap(all: BlogPost[], n = 3): Map<string, BlogPost[]> {
   const norm = (t: string) => String(t ?? '').trim().toLowerCase();
-  const mine = new Set((post.tags || []).map(norm).filter(Boolean));
-  const scored = all
-    .filter((p) => p.slug !== post.slug)
-    .map((p) => ({
-      p,
-      score: (p.tags || []).map(norm).filter((t) => mine.has(t)).length,
-      ts: new Date(p.published_at).getTime() || 0,
-    }))
-    .sort((a, b) => b.score - a.score || b.ts - a.ts);
-  const picked = scored.filter((x) => x.score > 0).slice(0, n).map((x) => x.p);
-  for (const x of scored) {
-    if (picked.length >= n) break;
-    if (!picked.includes(x.p)) picked.push(x.p);
+  const tags = new Map(all.map((p) => [p.slug, new Set((p.tags || []).map(norm).filter(Boolean))]));
+  const inbound = new Map(all.map((p) => [p.slug, 0]));
+  const shared = (a: BlogPost, b: BlogPost) => [...tags.get(a.slug)!].filter((t) => tags.get(b.slug)!.has(t)).length;
+  const out = new Map<string, BlogPost[]>();
+  const add = (from: string, to: BlogPost) => { out.get(from)!.push(to); inbound.set(to.slug, inbound.get(to.slug)! + 1); };
+  for (const post of all) {
+    out.set(post.slug, []);
+    all.filter((p) => p.slug !== post.slug)
+      .map((p) => ({ p, score: Math.min(2, shared(post, p)), links: inbound.get(p.slug)! }))
+      .sort((a, b) => b.score - a.score || a.links - b.links)
+      .slice(0, n).forEach((x) => add(post.slug, x.p));
   }
-  return picked;
+  for (const lost of all.filter((p) => !inbound.get(p.slug))) {
+    const host = all.filter((p) => p.slug !== lost.slug && out.get(p.slug)!.length <= n).sort((a, b) => shared(lost, b) - shared(lost, a))[0];
+    if (host) add(host.slug, lost);
+  }
+  return out;
 }
 
 // First slug from `preferred` that actually exists in the published corpus —

@@ -1,15 +1,17 @@
 // Builds the 3 portfolio images per project (2000×1250 WebP) from capture.mjs shots.
 //   node scripts/visuals/compose.mjs <shotsDir> <outDir> [slug ...]
-// cover   = browser + phone on the light grid with brand blocks
-// cascade = 3 desktop screens in perspective on dark
-// phones  = 3 phones on the brand colour
+// v4 look (2026-12-22): nothing but the work. No labels, grids, brand blocks or tilt: the
+// project's name is always next to the picture on the page.
+// cover   = one large browser + phone on the project's own flat colour (project-colors.json)
+// cascade = the page further down: one wide window running off the bottom edge
+// phones  = 3 upright phones on ink (dark sites: on warm grey)
 // The phone mockup draws its own iOS status bar (time, signal, battery) with the Dynamic
 // Island inside it; the screen content starts below, so nothing is hidden by the island.
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
 import sharp from 'sharp';
-import { PROJECTS, YEAR, domainOf } from './projects.mjs';
+import { PROJECTS, domainOf } from './projects.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/homebrew/lib/node_modules/playwright');
@@ -19,6 +21,7 @@ if (!shotsDir || !outDir) { console.error('usage: compose.mjs <shotsDir> <outDir
 fs.mkdirSync(outDir, { recursive: true });
 
 const W = 2000, H = 1250;
+const COLORS = JSON.parse(fs.readFileSync(new URL('../../src/lib/project-colors.json', import.meta.url), 'utf8'));
 const SB = 47; // status bar height, pt
 
 const uri = (f) => `data:image/png;base64,${fs.readFileSync(f).toString('base64')}`;
@@ -30,11 +33,6 @@ async function band(file, top, h) {
   const s = await sharp(file).extract({ left: 0, top: top < 0 ? m.height + top : top, width: m.width, height: h }).stats();
   return { r: s.channels[0].mean, g: s.channels[1].mean, b: s.channels[2].mean };
 }
-const tint = (c, a) => { // mix colour with white
-  const n = parseInt(c.slice(1), 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-  return hex({ r: r + (255 - r) * a, g: g + (255 - g) * a, b: b + (255 - b) * a });
-};
-const isDark = (c) => { if (c.startsWith('linear')) return true; const n = parseInt(c.slice(1), 16); return lum({ r: n >> 16, g: (n >> 8) & 255, b: n & 255 }) < 0.55; };
 
 // one screen = { src, bar, fg, home, scale, top } ; website shots fill 390×797 below the bar
 async function screenOf(file, app) {
@@ -71,20 +69,13 @@ const browserWin = (src, domain, cls = '') => `
 <div class="win ${cls}"><div class="bar"><i></i><i></i><i></i><span>${domain}</span></div><img src="${src}"></div>`;
 
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&display=block');
 *{margin:0;padding:0;box-sizing:border-box}
-body{width:${W}px;height:${H}px;overflow:hidden;position:relative;font-family:'JetBrains Mono',monospace}
-.grid{position:absolute;inset:0;background-image:linear-gradient(var(--gl) 1px,transparent 1px),linear-gradient(90deg,var(--gl) 1px,transparent 1px);background-size:100px 100px}
-.lbl{position:absolute;left:70px;top:52px;font-size:17px;letter-spacing:.14em;text-transform:uppercase;display:flex;gap:14px;align-items:center;z-index:5}
-.lbl b{width:14px;height:14px;background:#98ff03;display:block}
-.lbl.chip{background:#fff;color:#030712;padding:12px 18px 12px 16px;border-radius:10px;box-shadow:0 6px 18px -8px rgba(3,7,18,.3);left:56px;top:40px}
-.dom{position:absolute;left:70px;bottom:52px;font-size:17px;letter-spacing:.14em;text-transform:uppercase;z-index:5;opacity:.75}
-.blk{position:absolute}
+body{width:${W}px;height:${H}px;overflow:hidden;position:relative;font-family:-apple-system,system-ui,sans-serif}
 /* browser */
-.win{position:absolute;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 40px 90px -20px rgba(3,7,18,.35),0 0 0 1px rgba(3,7,18,.08)}
-.win .bar{height:44px;background:#f1f2f4;display:flex;align-items:center;gap:8px;padding:0 18px;border-bottom:1px solid rgba(3,7,18,.06)}
-.win .bar i{width:12px;height:12px;border-radius:50%;background:#d5d7dc}
-.win .bar span{margin-left:22px;background:#fff;border-radius:7px;height:26px;line-height:26px;padding:0 14px;font-size:14px;color:#4b5563;width:520px}
+.win{position:absolute;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 60px 110px -40px rgba(23,23,28,.42),0 8px 24px -10px rgba(23,23,28,.16)}
+.win .bar{position:relative;height:50px;background:#fafaf8;display:flex;align-items:center;gap:9px;padding:0 22px}
+.win .bar i{width:12px;height:12px;border-radius:50%;background:#d2d2cd}
+.win .bar span{position:absolute;left:0;right:0;text-align:center;font-size:17px;font-weight:500;color:#6b6c72}
 .win img{display:block;width:100%}
 /* phone: 390×844 screen + 12px bezel, scaled from outside */
 .phone{position:absolute;width:414px;height:868px;border-radius:66px;background:#0c0c0e;padding:12px;transform-origin:0 0;
@@ -102,50 +93,31 @@ body{width:${W}px;height:${H}px;overflow:hidden;position:relative;font-family:'J
 
 const page = (body, vars) => `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body style="${vars}">${body}</body></html>`;
 
+const BG = { grey: '#cfcfc9', light: '#e9e9e5', ink: '#17171c' };
+const at = (html, l, t, w, extra = '') => html.replace('class="win ', `style="left:${l}px;top:${t}px;width:${w}px;${extra}" class="win `);
+
 function cover(p, d0, m0) {
-  const dom = domainOf(p), a = p.accent, a2 = tint(a, 0.45);
+  const S = 0.86;
   return page(`
-  <div class="grid"></div>
-  <div class="blk" style="left:0;top:0;width:200px;height:200px;background:${a}"></div>
-  <div class="blk" style="left:200px;top:0;width:100px;height:100px;background:${a2}"></div>
-  <div class="blk" style="right:0;bottom:0;width:300px;height:200px;background:${a}"></div>
-  <div class="blk" style="right:300px;bottom:0;width:100px;height:100px;background:${a2}"></div>
-  <div class="lbl chip"><b></b>${p.name} · ${YEAR}</div>
-  ${browserWin(d0, dom, 'cv')}
-  <div style="position:absolute;left:1415px;top:300px;transform:scale(.8);transform-origin:0 0">${phone(m0)}</div>
-  <div class="dom" style="color:#030712">${dom}</div>`,
-  '--gl:rgba(3,7,18,.05);background:#f3f4f6').replace('class="win cv"', 'class="win cv" style="left:150px;top:180px;width:1400px;height:930px"');
+  ${at(browserWin(d0, domainOf(p)), 130, 128, 1500)}
+  <div style="position:absolute;left:${W - 130 - 414 * S}px;top:${H - 868 * S - 128}px;transform:scale(${S});transform-origin:0 0">${phone(m0)}</div>`,
+  `background:${COLORS[p.slug] || BG.grey}`);
 }
 
 function cascade(p, ds) {
   const dom = domainOf(p);
-  const wins = ds.map((d, i) => `<div style="position:absolute;left:${i * 70}px;top:${i * 470}px;width:1280px;transform:translateZ(${(2 - i) * 30}px)">${browserWin(d, dom)}</div>`).join('');
   return page(`
-  <div class="grid"></div>
-  <div class="blk" style="right:0;top:0;width:250px;height:150px;background:#98ff03"></div>
-  <div class="blk" style="left:0;bottom:0;width:150px;height:150px;background:${p.accent}"></div>
-  <div class="lbl" style="color:#fff"><b></b>${p.name} · ${YEAR}</div>
-  <div style="position:absolute;left:420px;top:-120px;width:1400px;height:1700px;transform:perspective(4200px) rotateX(52deg) rotateZ(-30deg);transform-style:preserve-3d;transform-origin:50% 40%">${wins}</div>
-  <div class="dom" style="color:#fff">${dom}</div>`,
-  '--gl:rgba(255,255,255,.045);background:#0b0b0b');
+  ${at(browserWin(ds[0], dom), 130, 128, W - 260)}`,
+  `background:${BG.light}`);
 }
 
-function phones(p, ms) {
-  const dom = domainOf(p), bg = p.phonesBg, dark = isDark(bg);
-  const S = 0.92, w = 414 * S, h = 868 * S, top = (H - h) / 2 + 10;
-  const pos = [
-    { x: W / 2 - w / 2 - 470, y: top + 60, r: -7, s: .86, z: 1 },
-    { x: W / 2 - w / 2, y: top, r: 0, s: 1, z: 3 },
-    { x: W / 2 - w / 2 + 470, y: top + 60, r: 7, s: .86, z: 2 },
-  ];
+// upright phones, bottoms cropped by the frame, the middle one in front
+async function phones(p, ms, darkSite) {
+  const S = 1.18, w = 414 * S, gap = 74, top = 150;
+  const x = [W / 2 - w * 1.5 - gap, W / 2 - w / 2, W / 2 + w / 2 + gap];
   const order = [ms[1], ms[0], ms[2]];
-  const ph = pos.map((q, i) => `<div style="position:absolute;left:${q.x}px;top:${q.y}px;width:${w}px;height:${h}px;z-index:${q.z};transform:rotate(${q.r}deg) scale(${q.s});transform-origin:50% 50%"><div style="transform:scale(${S});transform-origin:0 0">${phone(order[i])}</div></div>`).join('');
-  return page(`
-  <div class="grid"></div>
-  <div class="lbl" style="color:${dark ? '#fff' : '#030712'}"><b></b>${p.name} · ${YEAR}</div>
-  ${ph}
-  <div class="dom" style="color:${dark ? '#fff' : '#030712'}">${dom}</div>`,
-  `--gl:${dark ? 'rgba(255,255,255,.06)' : 'rgba(3,7,18,.06)'};background:${bg}`);
+  const ph = x.map((l, i) => `<div style="position:absolute;left:${l}px;top:${i === 1 ? top : top + 120}px;transform:scale(${S});transform-origin:0 0">${phone(order[i])}</div>`).join('');
+  return page(ph, `background:${darkSite ? BG.grey : BG.ink}`);
 }
 
 const browser = await chromium.launch();
@@ -168,7 +140,8 @@ for (const p of PROJECTS.filter((p) => !only.length || only.includes(p.slug))) {
   const o = path.join(outDir, p.slug); fs.mkdirSync(o, { recursive: true });
   await render(cover(p, uri(path.join(dir, 'd-0.png')), ms[0]), path.join(o, 'cover.webp'));
   await render(cascade(p, ds), path.join(o, 'cascade.webp'));
-  await render(phones(p, ms), path.join(o, 'phones.webp'));
+  const b0 = await band(mfiles[0], 0, 1500);
+  await render(await phones(p, ms, lum(b0) < 0.4), path.join(o, 'phones.webp'));
   console.log('ok', p.slug);
 }
 await browser.close();

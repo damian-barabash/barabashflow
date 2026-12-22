@@ -1,67 +1,52 @@
 ---
-// "Next step" block: starting price, what's included, one matching case and a
-// quote button. kind=training → pitch for training companies (Aino case);
-// kind=offer → service offer. mode=service is used on the service page itself
-// (button goes straight to the form instead of to the service page).
-import { projectCover, lmRow } from '../lib/content';
+// "Next step" block: price, scope, one matching case, one button.
+// kind=training → pitch for training companies; sub → subscription product;
+// mode=service → on the service page itself (button opens the quote form).
+import { lmPrice, projectCover, lmRow } from '../lib/content';
 import type { Offer } from '../lib/offer';
 import { t } from '../lib/i18n';
 import { T, tr, PLANS, SUB_URL } from '../lib/abonament';
+import Mascot from './Mascot.astro';
+import Arrow from './Arrow.astro';
 export interface Props { offer: Offer; mode?: 'post' | 'service'; source: string }
 const { offer, mode = 'post', source } = Astro.props;
 const { kind, service: sv, project: p } = offer;
 const cover = p ? projectCover(p) : null;
 const training = kind === 'training';
 const sub = kind === 'sub';
-const bullets = training
-  ? ['offer.tr.b1', 'offer.tr.b2', 'offer.tr.b3']
-  : null;
-const arrow = '<svg viewBox="0 0 16 16" fill="none"><path d="M3 13 13 3M13 3H6M13 3v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const bullets = training ? ['offer.tr.b1', 'offer.tr.b2', 'offer.tr.b3'] : null;
 ---
-<aside class={`offer-cta is-${kind} is-${mode}`} aria-label="Oferta">
-  {sub ? (
-  <div class="oc-main">
-    <span class="kicker sub-new" style="align-self:flex-start" {...tr(T.badge)}>{T.badge.pl}</span>
-    <p class="oc-t" {...tr(T.h1)}>{T.h1.pl}</p>
-    <p class="oc-price"><span data-i18n="offer.from">Cena</span> <b {...tr(T.fact2)}>{T.fact2.pl}</b></p>
-    <ul class="oc-list">
-      {PLANS.map((p) => <li><span {...tr(p.name)}>{p.name.pl}</span>: {p.price} <span {...tr(T.perMonth)}>{T.perMonth.pl}</span></li>)}
-      <li {...tr(T.ofP)}>{T.ofP.pl}</li>
+<aside class={`ofc is-${mode}`} aria-label="Oferta">
+  <div class="tile ofc-main" data-depth>
+    {sub
+      ? <p class="ofc-t" {...tr(T.h1)}>{T.h1.pl}</p>
+      : training
+        ? <p class="ofc-t" data-i18n="offer.tr.t">{t('offer.tr.t')}</p>
+        : mode === 'post' ? <p class="ofc-t" {...lmRow(sv, 'title')}>{sv.title_pl}</p> : <p class="ofc-t" data-i18n="offer.k.service">Cena i zakres</p>}
+    {sub
+      ? <p class="ofc-price" data-z="5" {...tr(T.fact2)}>{T.fact2.pl}</p>
+      : sv.price_from && <p class="ofc-price" data-z="5" {...lmPrice(sv.price_from)}>{sv.price_from}</p>}
+    <ul class="ofc-list">
+      {sub
+        ? PLANS.map((x) => <li><span {...tr(x.name)}>{x.name.pl}</span>: {x.price} <span {...tr(T.perMonth)}>{T.perMonth.pl}</span></li>)
+        : bullets
+          ? bullets.map((k) => <li data-i18n={k}>{t(k)}</li>)
+          : sv.bullets_pl.map((b, j) => <li data-lm-pl={b} data-lm-en={sv.bullets_en[j] || b} data-lm-ru={sv.bullets_ru[j] || b}>{b}</li>)}
     </ul>
-    <div class="oc-actions">
-      <a class="btn btn-dark with-icon" href={SUB_URL}><span class="btn-ico" set:html={arrow} /><span {...tr(T.ctaPlans)}>{T.ctaPlans.pl}</span></a>
+    <div class="ofc-actions">
+      {sub
+        ? <a class="btn" href={SUB_URL}><span {...tr(T.ctaPlans)}>{T.ctaPlans.pl}</span></a>
+        : training || mode === 'service'
+          ? <a class="btn" href="#contact" data-offer-source={source} data-brief={training ? 'brief.training' : undefined}><span data-i18n="offer.quote">Wyceń projekt</span></a>
+          : <a class="btn is-dark" href={`/uslugi/${sv.slug}/`}><span data-i18n="offer.see">Zobacz ofertę</span></a>}
+      {training && <a class="link" href={`/uslugi/${sv.slug}/`} data-i18n="offer.see">Zobacz ofertę</a>}
     </div>
+    {mode === 'post' && <Mascot name="22-marketing" class="ofc-art" z={8} />}
   </div>
-  ) : (
-  <div class="oc-main">
-    {training
-      ? <span class="oc-k" data-i18n="offer.tr.k">Dla firm szkoleniowych</span>
-      : <span class="oc-k" data-i18n={mode === 'service' ? 'offer.k.service' : 'offer.k'}>{mode === 'service' ? 'Cena i zakres' : 'Oferta'}</span>}
-    {training
-      ? <p class="oc-t" data-i18n="offer.tr.t">Projektuję strony dla firm szkoleniowych — z ofertą kursów i zapisami online</p>
-      : mode === 'post' && <p class="oc-t" {...lmRow(sv, 'title')}>{sv.title_pl}</p>}
-    {sv.price_from && <p class="oc-price"><span data-i18n="offer.from">Cena</span> <b>{sv.price_from}</b></p>}
-    <ul class="oc-list">
-      {bullets
-        ? bullets.map((k) => <li data-i18n={k}>{t(k)}</li>)
-        : sv.bullets_pl.map((b, j) => <li data-lm-pl={b} data-lm-en={sv.bullets_en[j] || b} data-lm-ru={sv.bullets_ru[j] || b}>{b}</li>)}
-    </ul>
-    <div class="oc-actions">
-      {training || mode === 'service'
-        ? <a class="btn btn-dark with-icon" href="#contact" data-offer-source={source} data-brief={training ? 'brief.training' : undefined}><span class="btn-ico" set:html={arrow} /><span data-i18n={training ? 'offer.tr.cta' : 'offer.quote'}>{training ? 'Wyceń stronę dla firmy szkoleniowej' : 'Wyceń projekt'}</span></a>
-        : <a class="btn btn-dark with-icon" href={`/uslugi/${sv.slug}/`}><span class="btn-ico" set:html={arrow} /><span data-i18n="offer.cta">Zobacz ofertę i wyceń stronę</span></a>}
-      {training && <a class="oc-link" href={`/uslugi/${sv.slug}/`} data-i18n="offer.see">Zobacz ofertę</a>}
-    </div>
-  </div>
-  )}
   {p && (
-    <a class="oc-case" href={`/projekty/${p.slug}/`}>
-      {cover && <img src={cover} alt="" loading="lazy" decoding="async" width="320" height="200" />}
-      <span class="hc-body">
-        <span class="hc-k"><span data-i18n="offer.case">Przykład realizacji</span> · {p.client || p.title_pl}</span>
-        {p.challenge_pl && <span class="hc-t" {...lmRow(p, 'challenge')}>{p.challenge_pl}</span>}
-        <span class="hc-more"><span data-i18n="hero.case.more">Zobacz, jak to rozwiązałem</span><Fragment set:html={arrow} /></span>
-      </span>
+    <a class="tile is-pic ofc-case" data-depth href={`/projekty/${p.slug}/`}>
+      {cover && <span class="clip"><img src={cover} alt="" loading="lazy" decoding="async" width="640" height="400" data-z="5" data-zoom /></span>}
+      <span class="tile-top" data-z="6"><span><small data-i18n="offer.case">Przykład realizacji</small>{p.client || p.title_pl}</span><Arrow /></span>
     </a>
   )}
 </aside>

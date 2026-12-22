@@ -1,0 +1,20 @@
+---
+// One project on /projekty/: name, category and outcome on the left, a large
+// picture on the project's own colour on the right.
+import { type Project, projectCover, projectColor, categoryLm, lmRow } from '../lib/content';
+export interface Props { p: Project; eager?: boolean }
+const { p, eager = false } = Astro.props;
+const cover = projectCover(p);
+// a bare "1", "100%" or "CTA" says nothing next to a name
+const facts = p.results.filter((r) => r.value && r.value.length <= 12 && /\d/.test(r.value) && !/^(1|100\s?%|CTA|CMS)$/i.test(r.value.trim())).slice(0, 2);
+const text = p.tagline_pl ? 'tagline' : p.challenge_pl ? 'challenge' : null;
+// the name may wrap: no separator dot at the start of a line
+const plain = (t?: string | null) => (t || '').replace(' · ', ' ');
+---
+<a class="prow" data-depth href={`/projekty/${p.slug}/`} data-services={p.services.join(' ')} style={`--pc:${projectColor(p).bg}`}>
+  <div class="prow-info">
+    <div class="prow-name"><h2 {...lmRow({ title_pl: plain(p.title_pl), title_en: plain(p.title_en), title_ru: plain(p.title_ru) }, 'title')}>{plain(p.title_pl)}</h2><span class="ptag" {...categoryLm(p)}>{p.category_pl}</span>{text && <p {...lmRow(p, text)}>{(p as any)[`${text}_pl`]}</p>}</div>
+    {facts.length > 0 && <dl>{facts.map((r) => <div><dd>{r.value}</dd><dt {...lmRow(r, 'label')}>{r.label_pl}</dt></div>)}</dl>}
+  </div>
+  <div class="prow-pic" data-surface><span class="clip">{cover && <img src={cover} width="2000" height="1250" alt={p.photos[0]?.alt_pl || p.title_pl} loading={eager ? 'eager' : 'lazy'} decoding="async" data-z="6" data-zoom />}</span></div>
+</a>

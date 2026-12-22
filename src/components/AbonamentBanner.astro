@@ -1,22 +1,21 @@
 ---
-// Promo strip for the subscription product: badge, headline, three prices and
-// a button to /strona-w-abonamencie/. Used on the home page and on /uslugi/.
+// Subscription product: one blue tile with the offer, three price tiles.
 import { PLANS, T, tr, SUB_URL } from '../lib/abonament';
-const arrow = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 13 13 3M13 3H6M13 3v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+import Mascot from './Mascot.astro';
+import Arrow from './Arrow.astro';
 ---
-<section class="sec">
-  <div class="sec-inner is-dark sub-banner" data-reveal>
-    <div class="sub-banner-copy">
-      <span class="kicker sub-new" {...tr(T.badge)}>{T.badge.pl}</span>
-      <h2 {...tr(T.bannerH)}>{T.bannerH.pl}</h2>
-      <p {...tr(T.bannerP)}>{T.bannerP.pl}</p>
-      <a class="btn btn-lime" href={SUB_URL}><span {...tr(T.ctaPlans)}>{T.ctaPlans.pl}</span><Fragment set:html={arrow} /></a>
-    </div>
-    <ul class="sub-banner-prices">
-      {PLANS.map((p) => (
-        <li><a href={`${SUB_URL}#pakiety`}><span {...tr(p.name)}>{p.name.pl}</span><b>{p.price}</b><small {...tr(T.perMonth)}>{T.perMonth.pl}</small></a></li>
-      ))}
-    </ul>
+<section class="block subb">
+  <div class="tile is-blue subb-main" data-depth="flat">
+    <span class="new" {...tr(T.isNew)}>{T.isNew.pl}</span>
+    <h2 {...tr(T.bannerH)}>{T.bannerH.pl}</h2>
+    <p {...tr(T.bannerP)}>{T.bannerP.pl}</p>
+    <a class="btn is-white" href={SUB_URL}><span {...tr(T.ctaPlans)}>{T.ctaPlans.pl}</span></a>
+    <span class="subb-art" data-z="4"><Mascot name="06-cloud" drift={-14} z={12} /></span>
   </div>
+  {PLANS.map((p) => (
+    <a class="tile subb-plan" data-depth href={`${SUB_URL}#pakiety`}>
+      <span class="tile-top"><span {...tr(p.name)}>{p.name.pl}</span><Arrow /></span>
+      <span class="subb-price" data-z="6"><b>{p.price}</b><small {...tr(T.perMonth)}>{T.perMonth.pl}</small></span>
+    </a>
+  ))}
 </section>
-<div class="divider" aria-hidden="true"></div>

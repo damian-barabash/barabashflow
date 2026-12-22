@@ -17,25 +17,29 @@ const out = process.argv[2];
 const only = process.argv.slice(3);
 if (!out) { console.error('usage: capture.mjs <outDir> [slug…]'); process.exit(1); }
 
-const COOKIE_RE = /^(akceptuj|akceptuję|zaakceptuj|accept|accept all|zgadzam|rozumiem|ok|zgoda|got it|allow all|zezwól|przyjmuję|agree)/i;
+// Only refuses: "necessary only" where offered; a notice without that choice is hidden.
+const COOKIE_RE = /^(tylko niezb|odrzu|nie zgadzam|tylko wymagane|reject|decline|only necessary|necessary only|refuse)/i;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function dismiss(page) {
+  for (const b of await page.$$('button, a[role=button], [role=button]')) {
+    const t = ((await b.innerText().catch(() => '')) || '').trim();
+    if (t && t.length < 40 && COOKIE_RE.test(t) && await b.isVisible().catch(() => false)) { await b.click({ timeout: 1500 }).catch(() => {}); await sleep(400); }
+  }
+  await page.addStyleTag({ content: '[class*=cookie i],[id*=cookie i],[class*=consent i],[id*=consent i]{display:none!important}' }).catch(() => {});
+}
 
 async function settle(page) {
   await page.waitForLoadState('networkidle', { timeout: 25000 }).catch(() => {});
   await sleep(2500);
-  for (let i = 0; i < 2; i++) {
-    const btns = await page.$$('button, a[role=button], [role=button]');
-    for (const b of btns) {
-      const t = ((await b.innerText().catch(() => '')) || '').trim();
-      if (t && t.length < 40 && COOKIE_RE.test(t) && await b.isVisible().catch(() => false)) { await b.click({ timeout: 1500 }).catch(() => {}); await sleep(400); }
-    }
-  }
+  await dismiss(page);
   // walk the page so lazy images and reveal-on-scroll content are in place
   const h = await page.evaluate(() => document.documentElement.scrollHeight);
   const vh = page.viewportSize().height;
   for (let y = 0; y < h; y += vh * 0.6) { await page.evaluate((y) => window.scrollTo(0, y), y); await sleep(220); }
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(1200);
+  await dismiss(page); // some notices appear late
   await page.keyboard.press('Escape').catch(() => {});
 }
 

@@ -37,6 +37,7 @@ export async function mountOferta() {
   // "upgrade" letters (the company already has a site) quote after a talk
   const upgrade = L.mode === 'upgrade' || L.est_type === 'redesign';
   if (upgrade) { set('price', 'wycena w 24 h'); set('time', 'ustalamy po krótkiej rozmowie'); }
+  else if (L.est_type === 'landing') set('price', `${$('.of-price')?.dataset.landing || 'od 1 500 zł'} netto`);
   else if (d.service?.price) set('price', `${d.service.price} netto`);
   // subscription alternative: plan from the letter (or from the estimator type)
   const sub = $('[data-of="sub"]');

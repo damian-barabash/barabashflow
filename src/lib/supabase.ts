@@ -15,41 +15,55 @@ export function mediaUrl(path?: string | null): string | null {
   return `${SUPABASE_URL}/storage/v1/object/public/${MEDIA_BUCKET}/${path}`;
 }
 
-// Lightweight REST reader — avoids the supabase-js client + persistSession
-// overhead on the public page's first paint. Returns [] on any failure so the
-// graph still renders (with the static SEO fallback content).
 const REST = `${SUPABASE_URL}/rest/v1`;
 const REST_HEADERS = {
   apikey: SUPABASE_ANON_KEY,
   Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
 };
 
-export async function restGet<T = any>(path: string): Promise<T[]> {
-  try {
-    const r = await fetch(`${REST}/${path}`, { headers: REST_HEADERS });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return (await r.json()) as T[];
-  } catch (err) {
-    console.warn('[bf] restGet failed', path, err);
-    return [];
-  }
+// Build-time reader. Retries network errors, 429 and 5xx, then THROWS: a red
+// build gets noticed, a site deployed without its projects does not. In a
+// production build every query runs once and all pages share the same answer.
+const cache = new Map<string, Promise<any[]>>();
+export function restGet<T = any>(path: string): Promise<T[]> {
+  const hit = import.meta.env.PROD ? cache.get(path) : undefined;
+  if (hit) return hit as Promise<T[]>;
+  const load = (async () => {
+    for (let n = 1; ; n++) {
+      let why = '', retry = true;
+      try {
+        const r = await fetch(`${REST}/${path}`, { headers: REST_HEADERS, signal: AbortSignal.timeout(20000) });
+        if (r.ok) return (await r.json()) as T[];
+        why = `HTTP ${r.status}`; retry = r.status === 429 || r.status >= 500;
+      } catch (err) { why = String(err); }
+      if (!retry || n === 4) throw new Error(`[build] Supabase fetch failed: ${why} for ${path}`);
+      await new Promise((ok) => setTimeout(ok, 1000 * 2 ** n));
+    }
+  })();
+  cache.set(path, load);
+  return load;
 }
 
 // Single-row insert via REST (used by the contact form + mascot bot). RLS
 // allows anon INSERT into contact_submissions only.
 export async function restInsert(table: string, row: Record<string, unknown>) {
-  const r = await fetch(`${REST}/${table}`, {
-    method: 'POST',
-    headers: {
-      ...REST_HEADERS,
-      'Content-Type': 'application/json',
-      Prefer: 'return=minimal',
-    },
-    body: JSON.stringify(row),
-  });
-  if (!r.ok) {
-    const text = await r.text().catch(() => '');
-    return { error: new Error(`HTTP ${r.status} ${text}`) };
+  // Never rejects: a dropped or stalled connection is an `error` like any other,
+  // so the forms can show their message instead of waiting forever.
+  try {
+    const r = await fetch(`${REST}/${table}`, {
+      method: 'POST',
+      headers: { ...REST_HEADERS, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify(row),
+      signal: AbortSignal.timeout?.(15000),
+    });
+    if (r.ok) return { error: null };
+    return { error: new Error(`HTTP ${r.status} ${await r.text().catch(() => '')}`) };
+  } catch (err) {
+    return { error: err instanceof Error ? err : new Error(String(err)) };
   }
-  return { error: null };
+}
+
+// One field for "e-mail or phone", the same rule in every form.
+export function contactKind(v: string): { isMail: boolean; isPhone: boolean } {
+  return { isMail: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), isPhone: !v.includes('@') && v.replace(/\D/g, '').length >= 9 };
 }

@@ -1,0 +1,76 @@
+/* First screen of the home page: components/Hero.astro + lib/hero.ts */
+.hx, .cookie-notice { --in: clamp(26px, 3vw, 48px); --w: calc(min(100vw, 1760px) - 2 * var(--gutter) - 2 * var(--in)); --f: calc(var(--w) * .1375); }
+.hx { position: relative; height: clamp(600px, calc(100svh - 98px), 880px); }
+.hx-card { position: absolute; inset: 0; border-radius: 24px; background: var(--white); overflow: hidden; }
+.hx-copy { position: absolute; z-index: 1; left: var(--in); top: clamp(26px, 3vw, 46px); display: flex; flex-direction: column; align-items: flex-start; pointer-events: none; }
+.hx-copy p, .hx-act { pointer-events: auto; } /* the wide h1 box must not cover the screen */
+.hx h1 { max-width: 17ch; font-size: min(4.7vw, 8.8svh, 80px); line-height: 1.01; letter-spacing: -.036em; }
+.hx-copy p { max-width: 36ch; margin-top: clamp(18px, 2.6svh, 28px); font-size: clamp(17px, 1.4vw, 21px); line-height: 1.4; color: var(--text); }
+.hx-act { display: flex; align-items: center; gap: 22px; margin-top: clamp(20px, 3svh, 32px); white-space: nowrap; }
+
+/* Above the header, so the logo can land in it; under every overlay. */
+.hx-word { position: absolute; z-index: 81; left: var(--in); bottom: calc(var(--in) * .75); height: calc(var(--f) * .86); font: 600 var(--f)/1 var(--display); letter-spacing: -.035em; white-space: nowrap; pointer-events: none; user-select: none; }
+.nav-locked .hx-word { z-index: 0; }
+.hx-word > span { display: inline-block; transform-origin: 0 0; vertical-align: top; }
+.hx-part { position: relative; }
+.hx-star { width: .69em; margin: .02em .1em 0 0; }
+.hx-star img { width: 100%; height: auto; }
+.hx-k { position: relative; z-index: 0; display: inline-block; }
+/* a sticker edge, so the letters stay readable on top of the sites */
+.hx-k::before { content: attr(data-c); position: absolute; z-index: -1; left: 0; top: 0; color: var(--white); -webkit-text-stroke: .06em var(--white); }
+/* A browser window behind the mascot: they type an address, their site opens.
+   It ends well above the letters; the mascot is the only one who touches the logo. */
+.hx-show { --t: clamp(26px, 3vw, 46px); --floor: calc(var(--in) * .75);
+  /* the head overlaps the window by about a fifth of the figure, less room = more overlap */
+  --b: max(var(--floor) + var(--f) * 1.2, min(var(--floor) + var(--f) * 1.87, 100% - var(--t) - var(--f) * 2.1));
+  position: absolute; top: auto; bottom: var(--b); left: calc(var(--in) + var(--f) * 3.72); width: calc(var(--f) * 3.08); height: min(100% - var(--b) - var(--t), var(--f) * 2.4); }
+.hx-scr { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: clamp(12px, calc(var(--f) * .1), 20px); background: var(--soft); box-shadow: 0 0 0 1px rgba(23, 23, 28, .12), 0 34px 60px -34px rgba(23, 23, 28, .55); }
+.hx-bar { flex: none; display: flex; align-items: center; justify-content: center; height: clamp(22px, calc(var(--f) * .22), 40px); font-size: clamp(11px, calc(var(--f) * .085), 16px); line-height: 1; color: var(--ink); }
+.hx-bar i { width: 1.5px; height: 1.25em; margin-left: 2px; background: var(--blue); opacity: 0; } .is-typing .hx-bar i { opacity: 1; }
+.hx-pages { position: relative; flex: 1; isolation: isolate; overflow: hidden; background: var(--mist); }
+.hx-site { position: absolute; inset: 0; } .hx-site:not(.is-on) { visibility: hidden; }
+.hx-site img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.hx-fig { position: absolute; z-index: 2; left: 0; top: 0; width: calc(var(--f) * 1.48); transform-origin: 50% 100%; pointer-events: none; }
+.hx-fig .mc { width: 100%; --o: calc(var(--f) * .012); filter: drop-shadow(var(--o) 0 #fff) drop-shadow(calc(var(--o) * -1) 0 #fff) drop-shadow(0 calc(var(--o) * -1) #fff); }
+.site-header .brand { letter-spacing: -.035em; }
+
+/* tablets held upright: there is room under the text, so the window grows there */
+@media (min-width: 761px) and (max-width: 1000px) and (min-height: 860px) { .hx-show { bottom: var(--b); left: auto; right: calc(var(--in) + var(--f) * .5); width: calc(var(--f) * 5); height: min(var(--f) * 3.6, var(--cap, 100%) - var(--b)); } }
+@media (max-width: 760px) {
+  .hx { --in: 22px; --f: calc(var(--w) * .232); height: clamp(664px, calc(100svh - 92px), 720px); }
+  .hx-card { border-radius: 20px; }
+  .hx h1 { max-width: none; font-size: min(10.4vw, 5.9svh, 48px); line-height: 1; margin-right: 22px; }
+  .hx-copy p { font-size: 16.5px; margin-top: 14px; padding-right: 22px; } .hx-act { margin-top: 18px; }
+  .hx-word { height: calc(var(--f) * 1.72); width: var(--w); bottom: 14px; }
+  .hx-word > .hx-part { position: absolute; left: 0; top: 0; }
+  .hx-word > .hx-part:last-child { top: .88em; left: .74em; }
+  .hx-word > .hx-star { position: absolute; left: 0; top: .94em; width: .62em; margin: 0; }
+  .hx-show { --b: calc(14px + var(--f) * 1.98); bottom: var(--b); left: auto; right: var(--in); width: calc(var(--f) * 3.05); height: min(var(--f) * 2.1, var(--cap, 100%) - var(--b)); }
+  .hx-fig { z-index: 81; width: calc(var(--f) * 1.3); } .nav-locked .hx-fig { z-index: 0; }
+}
+
+@media (max-width: 430px) { .hx-act { gap: 0 16px; flex-wrap: wrap; } .hx-act .btn { padding-inline: 18px; font-size: 16px; } .hx-act .link { font-size: 15.5px; } }
+/* without JS nothing seats the mascot on the letters */
+@media (scripting: none) { .hx-fig { display: none; } }
+@media (scripting: enabled) {
+  .hx:not(.is-ready) :is(.hx-word, .hx-fig, .hx-show) { visibility: hidden; }
+  html:has(.hx:not(.is-docked)) .brand:not(:focus-visible) { opacity: 0; }
+  .hx.is-docked .hx-word { visibility: hidden; }
+}
+@media (min-width: 1101px) { html:has(.hx) .site-nav { translate: calc((var(--dock, 0) - 1) * var(--brand-w, 0px)) 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hx.is-intro .hx-scr { animation: hx-grow .8s .4s cubic-bezier(.16, 1, .3, 1) backwards; }
+  /* letters grow from their own baseline: nothing is clipped, so nothing can be cut off */
+  .hx.is-intro .hx-k { transform-origin: 50% 84%; animation: hx-up .7s calc(var(--i) * 38ms + 80ms) cubic-bezier(.3, 1.45, .5, 1) backwards; }
+  .hx.is-intro .hx-star img { animation: hx-star 1.1s cubic-bezier(.16, 1, .3, 1) backwards; }
+  .hx.is-intro .hx-fig .mc { animation: hx-sit .62s .78s cubic-bezier(.5, 0, .9, .6) backwards; }
+}
+@keyframes hx-grow { from { translate: 0 32px; scale: .94; opacity: 0; } }
+@keyframes hx-up { from { scale: 1 0; } }
+@keyframes hx-star { from { scale: 0; rotate: -200deg; } }
+@keyframes hx-sit { from { translate: 0 -90px; opacity: 0; } 45% { opacity: 1; } }
+
+/* The first visit: until the logo docks, the notice waits in the free space above it. */
+@media (min-width: 1000px) and (min-height: 800px) { html:has(.hx:not(.is-docked)) .cookie-notice { left: calc(max(0px, (100vw - 1760px) / 2) + var(--gutter) + var(--in)); bottom: calc(100svh - min(100svh, 978px) + 14px + var(--in) * .75 + var(--f) * 1.04); width: min(560px, 44vw); padding-left: 0; background: none; box-shadow: none; } }
+/* small phones: the text takes more lines, the scene keeps its size */
+@media (max-width: 380px) { .hx { height: 744px; } }

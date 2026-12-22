@@ -1,28 +1,18 @@
+# Wszystkie roboty, także asystenci AI, mogą czytać tę stronę.
+# /admin/ ma meta noindex, dlatego nie jest tu blokowany.
 User-agent: *
-Allow: /
-Disallow: /admin
-Disallow: /admin/
-
-# AI assistants / crawlers — explicitly welcome (GEO/AEO).
-User-agent: GPTBot
-Allow: /
-User-agent: OAI-SearchBot
-Allow: /
-User-agent: ChatGPT-User
-Allow: /
-User-agent: ClaudeBot
-Allow: /
-User-agent: Claude-Web
-Allow: /
-User-agent: anthropic-ai
-Allow: /
-User-agent: PerplexityBot
-Allow: /
-User-agent: CCBot
-Allow: /
-User-agent: Google-Extended
-Allow: /
+User-agent: Googlebot
 User-agent: Bingbot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: ClaudeBot
+User-agent: PerplexityBot
+User-agent: Google-Extended
+User-agent: Applebot
+User-agent: CCBot
 Allow: /
 
 Sitemap: https://barabashflow.pl/sitemap-index.xml

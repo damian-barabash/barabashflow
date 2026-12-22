@@ -1,17 +1,18 @@
 ---
-// Service card with a live mini-scene (hover / auto-cycle on desktop, in-view on phones).
-import { lmRow, type Service } from '../lib/content';
-import { sceneFor } from '../lib/scenes';
-export interface Props { sv: Service; i: number; }
-const { sv, i } = Astro.props;
+// Service tile, read top to bottom in one go: name, one line, price, link,
+// then a single large picture of the thing itself.
+import { lmRow, lmPrice, shortLine, type Service } from '../lib/content';
+import ServiceScene from './ServiceScene.astro';
+export interface Props { sv: Service }
+const { sv } = Astro.props;
+const line = { pl: shortLine(sv.tagline_pl), en: shortLine(sv.tagline_en || sv.tagline_pl), ru: shortLine(sv.tagline_ru || sv.tagline_pl) };
 ---
-<article class="svc" data-svc data-reveal data-reveal-delay={(i % 4) * 80}>
-  <a class="over-link" href={`/uslugi/${sv.slug}/`} aria-label={sv.title_pl}></a>
-  <span class="kicker is-dark svc-tag" {...lmRow(sv, 'title')}>{sv.title_pl}</span>
-  <p class="tagline" {...lmRow(sv, 'tagline')}>{sv.tagline_pl}</p>
-  <div class="svc-stage" aria-hidden="true"><div class="svc-num">0{i + 1}</div><div class={`svc-scene sc-${(i % 4) + 1}`} set:html={sceneFor(i)} /></div>
-  <div class="svc-foot">
-    {sv.price_from && <span class="svc-price"><b>{sv.price_from}</b></span>}
-    <a class="svc-link" href={`/uslugi/${sv.slug}/`} aria-label={`${sv.title_pl} — szczegóły`}><svg viewBox="0 0 16 16" fill="none"><path d="M5 2l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-  </div>
-</article>
+<a class="tile svc" data-depth href={`/uslugi/${sv.slug}/`}>
+  <h3 data-z="2" {...lmRow(sv, 'title')}>{sv.title_pl}</h3>
+  <span class="svc-line" data-lm-pl={line.pl} data-lm-en={line.en} data-lm-ru={line.ru}>{line.pl}</span>
+  <span class="svc-act">
+    {sv.price_from && <span class="svc-price" data-z="4">{sv.slug === 'cms-seo-opieka' && <small data-lm-pl="SEO, blog i rozwój Twojej obecnej strony" data-lm-en="SEO, blog and growth for your current site" data-lm-ru="SEO, блог и развитие вашего сайта">SEO, blog i rozwój Twojej obecnej strony</small>}<b {...lmPrice(sv.price_from)}>{sv.price_from}</b></span>}
+    <span class="link" data-z="4" data-lm-pl="Zobacz ofertę" data-lm-en="See the offer" data-lm-ru="Подробнее">Zobacz ofertę</span>
+  </span>
+  <ServiceScene slug={sv.slug} />
+</a>

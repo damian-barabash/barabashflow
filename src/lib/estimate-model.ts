@@ -17,7 +17,7 @@ export interface EstimatorConfig {
 
 export const DEFAULT_CONFIG: EstimatorConfig = {
   types: [
-    { id: 'landing', add: 2500, weeks: 1.5 },
+    { id: 'landing', add: 1500, weeks: 1.5 },
     { id: 'site', add: 3500, weeks: 2 },
     { id: 'shop', add: 8000, weeks: 3 },
     { id: 'platform', add: 15000, weeks: 4 },
@@ -100,7 +100,8 @@ export function estimate(cfg: EstimatorConfig, b: Brief): Estimate {
   weeks += content.weeks;
   total *= start.mult ?? 1;
   const wlo = Math.max(1, Math.floor(weeks));
-  return { lo: round(total * cfg.range[0]), hi: round(total * cfg.range[1]), wlo, whi: wlo + 1, lines };
+  // never below the advertised "od" price of this type
+  return { lo: Math.max(type.add, round(total * cfg.range[0])), hi: round(total * cfg.range[1]), wlo, whi: wlo + 1, lines };
 }
 
-export const fmtPln = (n: number, locale = 'pl') => n.toLocaleString(locale === 'pl' ? 'pl-PL' : locale === 'ru' ? 'ru-RU' : 'en-GB').replace(/,/g, ' ');
+export const fmtPln = (n: number, locale = 'pl') => n.toLocaleString(locale === 'pl' ? 'pl-PL' : locale === 'ru' ? 'ru-RU' : 'en-GB', { useGrouping: 'always' } as any).replace(/,/g, ' ');

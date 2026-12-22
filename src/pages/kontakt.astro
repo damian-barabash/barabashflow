@@ -1,10 +1,11 @@
 ---
+import { ogFor } from '../lib/og';
 // Contact page: the light form card first (audit 2026-11-10: form above the
 // fold), fact cards + dot tile beside it (below on phones); the dark footer
 // contact block is skipped here (the form IS the page).
 import Base from '../layouts/Base.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import Arrows from '../components/Arrows.astro';
+import PageHead from '../components/PageHead.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import ContactForm from '../components/ContactForm.astro';
 import { fetchSettings, fetchServices } from '../lib/content';
@@ -19,49 +20,23 @@ const crumbsLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', 
   { '@type': 'ListItem', position: 2, name: 'Kontakt', item: SITE + '/kontakt/' },
 ] };
 ---
-<Base title={title} description={description} jsonLd={[contactLd, crumbsLd]}>
+<Base title={title} description={description} ogImage={ogFor('kontakt')} jsonLd={[contactLd, crumbsLd]}>
   <SiteHeader active="contact" />
-  <main class="container">
-    <section class="sec">
-      <div class="sec-inner page-head is-compact">
-        <Arrows />
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">BarabashFlow</a><span>/</span><span data-i18n="nav.contact">Kontakt</span></nav>
-        <span class="kicker"><span class="status-dot" aria-hidden="true" style="margin-right:6px"></span><span data-i18n="meta.available">Dostępny</span></span>
-        <h1 data-i18n="contact.page.title">Porozmawiajmy o Twoim projekcie</h1>
-        <p class="lead" data-i18n="contact.page.lead">Opisz pomysł w kilku zdaniach — w ciągu 24 godzin odpiszę z planem, zakresem i wyceną. Strona, sklep, platforma czy panel: zaczynamy od rozmowy.</p>
-      </div>
-    </section>
-    <section class="sec" id="contact">
-      <div class="sec-inner is-grey sec-pad is-tight">
-        <div class="contact-layout">
-          <div class="cl-form">
-          <ContactForm source="kontakt-page" variant="light" id="cf-page" />
-          </div>
-          <aside class="cl-aside">
-        <dl class="contact-facts is-stack">
-          <div class="fact">
-            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/></svg></span>
-            <dt data-i18n="contact.page.email">E-mail</dt>
-            <dd><a href={`mailto:${EMAIL}`}>{EMAIL}</a></dd>
-          </div>
-          <div class="fact">
-            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-            <dt data-i18n="contact.page.reply">Czas odpowiedzi</dt>
-            <dd data-i18n="contact.page.reply.v">do 24 godzin w dni robocze</dd>
-          </div>
-          <div class="fact">
-            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.4-6-11a6 6 0 0 1 12 0c0 5.6-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg></span>
-            <dt data-i18n="contact.page.location">Lokalizacja</dt>
-            <dd data-i18n="contact.page.location.v">Warszawa, Polska — zdalnie dla klientów z całego świata</dd>
-          </div>
-        </dl>
-        <div class="dot-strip"><div class="dot-tile" data-dots="24H|HI!|BF"><canvas aria-hidden="true"></canvas><span class="dt-k">■ <span data-i18n="contact.page.reply">Czas odpowiedzi</span></span><span class="dt-hint" data-i18n="dots.hint">Porusz kursorem</span><span class="dt-meta" data-i18n="contact.page.reply.v">do 24 godzin w dni robocze</span></div></div>
-          </aside>
-        </div>
-      </div>
+  <main>
+    <PageHead art="21-email" tone="sky" class="is-compact">
+      <Fragment slot="crumbs"><a href="/">BarabashFlow</a><span data-i18n="nav.contact">Kontakt</span></Fragment>
+      <h1 data-i18n="contact.page.title">Porozmawiajmy o Twoim projekcie</h1>
+    </PageHead>
+    <section class="block-tight fcon" id="contact">
+      <dl class="tile is-sky fcon-info" data-depth>
+        <div><dt data-i18n="contact.page.email">E-mail</dt><dd data-z="4"><a href={`mailto:${EMAIL}`}>{EMAIL}</a></dd></div>
+        <div><dt data-i18n="contact.page.reply">Czas odpowiedzi</dt><dd data-i18n="contact.page.reply.v">do 24 godzin w dni robocze</dd></div>
+        <div><dt data-i18n="contact.page.location">Lokalizacja</dt><dd data-i18n="footer.address">Warszawa, Polska</dd></div>
+      </dl>
+      <div class="tile fcon-form"><ContactForm source="kontakt-page" id="cf-page" /></div>
     </section>
   </main>
-  <SiteFooter services={services} settings={settings} contact={false} />
+  <SiteFooter services={services} settings={settings} contact={false} cta={false} />
   <script>
     import { mountShell } from '../lib/shell';
     mountShell();

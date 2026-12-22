@@ -15,20 +15,21 @@ const steps = [
   single('est.q5', 'start', config.start),
 ];
 const prefix: Record<string, string> = { type: 'est.type.', pages: 'est.page.', features: 'est.feat.', content: 'est.content.', start: 'est.start.' };
-const arrow = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 13 13 3M13 3H6M13 3v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+import Mascot from './Mascot.astro';
 ---
 <section class={`est is-${variant}`} data-estimator data-config={JSON.stringify(config)} data-topic={topic} data-source={source} aria-labelledby="est-title">
-  <div class="est-head">
-    <span class="est-k"><span class="est-dot" aria-hidden="true"></span><span data-i18n="est.k">{t('est.k')}</span></span>
+  <div class="est-head" data-depth="flat">
     <h2 class="est-title" id="est-title" data-i18n="est.t">{t('est.t')}</h2>
     <p class="est-sub" data-i18n="est.s">{t('est.s')}</p>
-    <div class="est-progress" aria-hidden="true"><span class="est-bar"></span></div>
+    <Mascot name="07-layers" class="est-art" z={9} />
   </div>
+  <div class="est-main">
+    <div class="est-progress" aria-hidden="true"><span class="est-bar"></span></div>
 
   <form class="est-form" novalidate>
     {steps.map((s, i) => (
       <fieldset class="est-step" data-step={i} data-key={s.key} data-multi={(s as any).multi ? '1' : undefined} hidden={i !== 0}>
-        <legend class="est-q"><span class="est-n">{String(i + 1).padStart(2, '0')}/05</span> <span data-i18n={s.q}>{t(s.q)}</span></legend>
+        <legend class="est-q"><span class="est-n">{i + 1}/5</span> <span data-i18n={s.q}>{t(s.q)}</span></legend>
         {(s as any).multi && <p class="est-hint" data-i18n="est.q3.h">{t('est.q3.h')}</p>}
         <div class={`est-opts${(s as any).multi ? ' is-multi' : ''}${s.key === 'type' ? ' is-types' : ''}`}>
           {s.items.map((it) => (
@@ -45,7 +46,7 @@ const arrow = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="
     ))}
     <div class="est-nav">
       <button type="button" class="est-back" data-est-back hidden data-i18n="est.back">{t('est.back')}</button>
-      <button type="button" class="btn btn-lime with-icon est-next" data-est-next hidden><span class="btn-ico" set:html={arrow} /><span data-est-next-label data-i18n="est.next">{t('est.next')}</span></button>
+      <button type="button" class="btn est-next" data-est-next hidden><span data-est-next-label data-i18n="est.next">{t('est.next')}</span></button>
     </div>
   </form>
 
@@ -65,7 +66,7 @@ const arrow = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="
       <div class="est-num"><span class="est-num-l" data-i18n="est.r.time">{t('est.r.time')}</span><strong class="est-num-v" data-est-weeks>—</strong><span class="est-num-s" data-i18n="est.r.time.s">{t('est.r.time.s')}</span></div>
     </div>
     <div class="est-ai">
-      <span class="est-ai-k"><span class="est-spark" aria-hidden="true">✦</span><span data-i18n="est.r.ai">{t('est.r.ai')}</span></span>
+      <span class="est-ai-k"><span data-i18n="est.r.ai">{t('est.r.ai')}</span></span>
       <p class="est-ai-text" data-est-ai></p>
     </div>
     <details class="est-lines">
@@ -77,16 +78,17 @@ const arrow = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="
     <form class="est-lead" novalidate>
       <p class="est-lead-t" data-i18n="est.f.t">{t('est.f.t')}</p>
       <div class="est-lead-row">
-        <input name="name" autocomplete="name" required data-i18n-placeholder="est.f.name" placeholder={t('est.f.name')} />
-        <input name="email" type="email" autocomplete="email" required data-i18n-placeholder="est.f.email" placeholder={t('est.f.email')} />
+        <input name="name" autocomplete="name" required data-i18n-aria="est.f.name" aria-label={t('est.f.name')} data-i18n-placeholder="est.f.name" placeholder={t('est.f.name')} />
+        <input name="email" type="text" maxlength="160" autocapitalize="off" spellcheck="false" autocomplete="email" required data-i18n-aria="est.f.email" aria-label={t('est.f.email')} data-i18n-placeholder="est.f.email" placeholder={t('est.f.email')} />
       </div>
-      <textarea name="note" rows="2" data-i18n-placeholder="est.f.msg" placeholder={t('est.f.msg')}></textarea>
+      <textarea name="note" rows="2" data-i18n-aria="est.f.msg" aria-label={t('est.f.msg')} data-i18n-placeholder="est.f.msg" placeholder={t('est.f.msg')}></textarea>
       <label class="f-hp" aria-hidden="true">www<input type="text" name="website_url" tabindex="-1" autocomplete="off" /></label>
       <div class="est-lead-actions">
-        <button type="submit" class="btn btn-lime with-icon"><span class="btn-ico" set:html={arrow} /><span data-i18n="est.f.send">{t('est.f.send')}</span></button>
+        <button type="submit" class="btn"><span data-i18n="est.f.send">{t('est.f.send')}</span></button>
         <button type="button" class="est-back" data-est-again data-i18n="est.again">{t('est.again')}</button>
       </div>
       <p class="est-status" role="status"></p>
     </form>
+  </div>
   </div>
 </section>

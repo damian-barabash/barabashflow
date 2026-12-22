@@ -1,7 +1,8 @@
 ---
+import { ogFor } from '../../lib/og';
 import Base from '../../layouts/Base.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
-import Arrows from '../../components/Arrows.astro';
+import PageHead from '../../components/PageHead.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
 import BlogCard from '../../components/BlogCard.astro';
 import { fetchPostList } from '../../lib/blog';
@@ -13,32 +14,35 @@ const title = 'Blog o stronach internetowych, sklepach i SEO | BarabashFlow';
 const description = 'Ile kosztuje strona, jak wybrać wykonawcę, co daje SEO: praktyczne poradniki dla firm pisane przez web developera. Konkretne ceny i przykłady, bez żargonu.';
 const blogLd = { '@context': 'https://schema.org', '@type': 'Blog', '@id': `${SITE}/blog/#blog`, name: 'Blog BarabashFlow', url: `${SITE}/blog/`, description, inLanguage: 'pl', publisher: { '@id': ORG_ID }, author: { '@id': PERSON_ID } };
 ---
-<Base title={title} description={description} jsonLd={[blogLd]}>
+<Base title={title} description={description} ogImage={ogFor('blog')} jsonLd={[blogLd]}>
   <SiteHeader active="blog" />
-  <main class="container">
-    <section class="sec">
-      <div class="sec-inner page-head">
-        <Arrows />
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">BarabashFlow</a><span>/</span><span>Blog</span></nav>
-        <span class="kicker" data-i18n="blog.chip">Strony · Platformy · SEO</span>
-        <h1 data-i18n="blog.h1">Blog o stronach internetowych, platformach i SEO</h1>
-        <p class="lead" data-i18n="blog.sub">Praktycznie o stronach internetowych, platformach i widoczności w Google — ceny, technologie i porady dla firm, bez żargonu.</p>
-        <p class="post-byline"><span data-i18n="blog.by">Autor</span>: <a href="/o-mnie/" rel="author">Damian Barabash</a> · {posts.length} wpisów</p>
-      </div>
-    </section>
-    <div class="divider" aria-hidden="true"></div>
-    <section class="sec">
-      <div class="sec-inner is-grey sec-pad">
-        {posts.length === 0 && <p class="lead" data-i18n="blog.empty">Pierwsze wpisy są w drodze — zajrzyj tu wkrótce.</p>}
-        <div class="blog-grid">
-          {posts.map((p, i) => <BlogCard p={p} eager={i < 3} />)}
-        </div>
-      </div>
+  <main>
+    <PageHead art="12-typography" tone="sky">
+      <Fragment slot="crumbs"><a href="/">BarabashFlow</a><span>Blog</span></Fragment>
+      <h1 data-i18n="blog.h1">Blog o stronach internetowych, platformach i SEO</h1>
+      <p class="byline"><span data-i18n="blog.by">Autor</span> <a href="/o-mnie/" rel="author">Damian Barabash</a></p>
+    </PageHead>
+    <section class="block-tight">
+      {posts.length === 0 && <p class="lead" data-i18n="blog.empty">Pierwsze wpisy są w drodze, zajrzyj tu wkrótce.</p>}
+      <h2 class="sr" data-i18n="home.blog.all">Wszystkie wpisy</h2>
+      <div class="blog-grid" data-more="18">{posts.map((p, i) => <BlogCard p={p} eager={i < 3} />)}</div>
+      <button class="btn is-dark more-btn" type="button" data-more-btn hidden data-i18n="blog.more">Więcej wpisów</button>
     </section>
   </main>
   <SiteFooter services={services} settings={settings} />
   <script>
     import { mountShell } from '../../lib/shell';
     mountShell();
+    // Long list in portions; without JS every post stays visible (and crawlable).
+    const grid = document.querySelector<HTMLElement>('[data-more]');
+    const btn = document.querySelector<HTMLButtonElement>('[data-more-btn]');
+    if (grid && btn) {
+      const step = Number(grid.dataset.more);
+      const cards = Array.from(grid.children) as HTMLElement[];
+      let shown = step;
+      const paint = () => { cards.forEach((c, i) => { c.hidden = i >= shown; }); btn.hidden = shown >= cards.length; };
+      btn.addEventListener('click', () => { const from = shown; shown += step; paint(); cards[from]?.focus({ preventScroll: true }); });
+      paint();
+    }
   </script>
 </Base>

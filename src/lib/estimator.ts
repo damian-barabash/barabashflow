@@ -6,8 +6,10 @@
 // 'blog-kalkulator') with the whole brief + estimate in the message.
 import { estimate, fmtPln, type Brief, type EstimatorConfig, type Estimate } from './estimate-model';
 import { t, getLocale, onLocaleChange } from './i18n';
-import { SUPABASE_URL, SUPABASE_ANON_KEY, restInsert } from './supabase';
-import { openReceipt, makeRef } from './shell';
+// Polish label for the inbox, whatever language the visitor uses.
+const TYPE_PL: Record<string, string> = { landing: 'Landing page', site: 'Strona firmowa', shop: 'Sklep internetowy', platform: 'Platforma / aplikacja', redesign: 'Redesign strony' };
+import { SUPABASE_URL, SUPABASE_ANON_KEY, restInsert, contactKind } from './supabase';
+import { openReceipt, makeRef, markInvalid } from './shell';
 
 const AI_TIMEOUT_MS = 12000;
 const MIN_LOADING_MS = 2600;
@@ -43,27 +45,36 @@ function mount(root: HTMLElement) {
   };
   const answered = (i: number) => steps[i].dataset.multi === '1' || !!steps[i].querySelector('input:checked');
 
-  const show = (i: number) => {
+  const show = (i: number, focus = false) => {
     step = i;
     steps.forEach((s, j) => { s.hidden = j !== i; s.classList.toggle('is-in', j === i); });
     back.hidden = i === 0;
     const last = i === steps.length - 1;
-    next.hidden = !(steps[i].dataset.multi === '1' || (answered(i) && last));
+    next.hidden = !answered(i);
     nextLabel.dataset.i18n = last ? 'est.calc' : 'est.next';
     nextLabel.textContent = t(nextLabel.dataset.i18n);
     bar.style.transform = `scaleX(${(i + (answered(i) ? 1 : 0)) / steps.length})`;
+    if (focus) {
+      const q = steps[i].querySelector<HTMLElement>('.est-q')!;
+      q.tabIndex = -1;
+      q.focus({ preventScroll: true });
+    }
   };
 
-  // Single choice → auto-advance (feels like a conversation, not a form).
+  // Single choice → auto-advance on tap or click. With the keyboard the arrows
+  // only move the selection; Next confirms it.
+  let tapped = 0;
+  form.addEventListener('pointerdown', () => { tapped = Date.now(); });
   form.addEventListener('change', (e) => {
     const input = e.target as HTMLInputElement;
     if (input.type === 'radio') {
-      if (step < steps.length - 1) setTimeout(() => show(step + 1), 220);
-      else show(step);
+      const at = step;
+      show(step);
+      if (Date.now() - tapped < 900 && step < steps.length - 1) setTimeout(() => { if (step === at) show(at + 1, true); }, 220);
     } else show(step);
   });
-  next.addEventListener('click', () => (step < steps.length - 1 ? show(step + 1) : calculate()));
-  back.addEventListener('click', () => show(Math.max(0, step - 1)));
+  next.addEventListener('click', () => (step < steps.length - 1 ? show(step + 1, true) : calculate()));
+  back.addEventListener('click', () => show(Math.max(0, step - 1), true));
   root.querySelector('[data-est-again]')?.addEventListener('click', () => {
     result.hidden = true; form.hidden = false; root.classList.remove('is-done');
     show(0);
@@ -135,9 +146,14 @@ function mount(root: HTMLElement) {
     if (String(fd.get('website_url') || '')) return;
     const name = String(fd.get('name') || '').trim();
     const email = String(fd.get('email') || '').trim();
-    if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !last) { status.textContent = t('contact.required'); return; }
+    const { isMail, isPhone } = contactKind(email);
+    if (!name || !(isMail || isPhone) || !last) {
+      status.textContent = t('est.required'); status.classList.add('is-bad');
+      markInvalid(f, { name: !name, email: !(isMail || isPhone) });
+      return;
+    }
     const btn = f.querySelector<HTMLButtonElement>('button[type=submit]')!;
-    btn.disabled = true; status.textContent = '';
+    btn.disabled = true; status.textContent = ''; status.classList.remove('is-bad');
     const { brief: b, est } = last;
     const lines = [
       `KALKULATOR (${location.pathname})`,
@@ -151,22 +167,22 @@ function mount(root: HTMLElement) {
     const ref = makeRef();
     const receipt = openReceipt();
     const { error } = await restInsert('contact_submissions', {
-      name, email, ref,
+      name, email: isMail ? email.toLowerCase() : null, phone: isPhone ? email : null, ref,
       message: lines.join('\n').slice(0, 4000),
       source: root.dataset.source || 'blog-kalkulator',
-      service: b.type,
+      service: TYPE_PL[b.type] || b.type,
       budget: `${est.lo}–${est.hi} zł`,
       page: location.pathname.slice(0, 200),
       locale: getLocale(),
     });
     btn.disabled = false;
-    if (error) { receipt.fail(); status.textContent = t('contact.error'); return; }
+    if (error) { receipt.fail(); status.classList.add('is-bad'); status.textContent = t('contact.error'); return; }
     // Outbound lead page: tell the owner right away (e-mail via edge `leads`).
     if (root.dataset.leadToken) {
       fetch(`${SUPABASE_URL}/functions/v1/leads`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-        body: JSON.stringify({ action: 'brief', token: root.dataset.leadToken, name, email, summary: lines.join('\n') }),
+        body: JSON.stringify({ action: 'brief', token: root.dataset.leadToken, name, email: isMail ? email : '', summary: [isPhone ? `Telefon: ${email}` : '', ...lines].filter(Boolean).join('\n') }),
       }).catch(() => {});
     }
     receipt.print({ ref, name, email, message: lines.slice(1, 5).join(' · ') }, () => {

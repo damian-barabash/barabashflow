@@ -14,7 +14,8 @@ export interface Props {
   ogImage?: string;
   // Page-level JSON-LD objects (already carrying @context) rendered in <head>.
   jsonLd?: Record<string, unknown>[];
-  // ISO date of the last content change (og/article:modified_time). Defaults to the build date.
+  // Articles only: ISO dates of publication and of the last real content change.
+  published?: string;
   modified?: string;
 }
 const {
@@ -23,10 +24,15 @@ const {
   noindex = false,
   bodyClass = '',
   ogType = 'website',
-  ogImage = `${SITE}/assets/img/og.png`,
+  ogImage = `${SITE}/assets/img/og/home.jpg`,
   jsonLd = [],
-  modified = new Date().toISOString().slice(0, 10),
+  published,
+  modified,
 } = Astro.props;
+
+// `<` is escaped so no text can close the script tag.
+const ldJson = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
+const ownOg = ogImage.startsWith(`${SITE}/assets/img/og`);
 
 const site = SITE;
 const canonical = new URL(Astro.url.pathname, site).href;
@@ -37,13 +43,13 @@ const siteGraphLd = {
   '@context': 'https://schema.org',
   '@graph': [
     personLd,
-    { ...organizationLd, description },
+    organizationLd,
     {
       '@type': 'WebSite',
       '@id': `${site}/#website`,
       name: SITE_NAME,
       url: site,
-      inLanguage: ['pl', 'en', 'ru'],
+      inLanguage: 'pl',
       publisher: { '@id': organizationLd['@id'] },
     },
   ],
@@ -56,7 +62,7 @@ const siteGraphLd = {
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>{title}</title>
   <meta name="description" content={description} />
-  <link rel="canonical" href={canonical} />
+  {!noindex && <link rel="canonical" href={canonical} />}
   {noindex
     ? <meta name="robots" content="noindex,nofollow" />
     : <>
@@ -64,24 +70,23 @@ const siteGraphLd = {
         <meta name="googlebot" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
       </>}
 
-  <meta name="theme-color" content="#f3f4f6" />
+  <meta name="theme-color" content="#e3e3de" />
   <meta name="color-scheme" content="light" />
 
   <meta name="author" content={AUTHOR_NAME} />
   <link rel="author" href="/o-mnie/" />
   <link rel="privacy-policy" href="/polityka-prywatnosci/" />
   <link rel="terms-of-service" href="/regulamin/" />
-  <meta property="article:author" content={AUTHOR_NAME} />
-  <meta property="article:modified_time" content={modified} />
-  <meta property="og:updated_time" content={modified} />
+  {ogType === 'article' && published && <>
+    <meta property="article:author" content={AUTHOR_NAME} />
+    <meta property="article:published_time" content={published} />
+    <meta property="article:modified_time" content={modified || published} />
+  </>}
+  <link rel="alternate" type="application/rss+xml" title="Blog BarabashFlow" href="/blog/rss.xml" />
   <link rel="icon" type="image/png" href="/assets/img/logo.png" />
   <link rel="apple-touch-icon" href="/assets/img/logo.png" />
 
-  <!-- hreflang: single-URL strategy (Variant A) — PL indexed, EN/RU same URL. -->
-  <link rel="alternate" hreflang="pl" href={canonical} />
-  <link rel="alternate" hreflang="en" href={canonical} />
-  <link rel="alternate" hreflang="ru" href={canonical} />
-  <link rel="alternate" hreflang="x-default" href={canonical} />
+  <!-- One URL per page, indexed in Polish; EN/RU are switched in the browser, so there is nothing for hreflang to point to. -->
 
   <!-- Open Graph -->
   <meta property="og:type" content={ogType} />
@@ -90,9 +95,9 @@ const siteGraphLd = {
   <meta property="og:description" content={description} />
   <meta property="og:url" content={canonical} />
   <meta property="og:image" content={ogImage} />
+  {ownOg && <><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /></>}
+  <meta property="og:image:alt" content={title} />
   <meta property="og:locale" content="pl_PL" />
-  <meta property="og:locale:alternate" content="en_US" />
-  <meta property="og:locale:alternate" content="ru_RU" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content={title} />
   <meta name="twitter:description" content={description} />
@@ -101,15 +106,14 @@ const siteGraphLd = {
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://yhtzxkhfqzuaafvappln.supabase.co" crossorigin />
-  <link rel="preload" href="/assets/fonts/Sunsive-Bold.woff2" as="font" type="font/woff2" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400..700&family=Wix+Madefor+Text:wght@400..600&display=swap"
     rel="stylesheet"
   />
 
   {!noindex && <>
-    <script type="application/ld+json" set:html={JSON.stringify(siteGraphLd)} />
-    {jsonLd.map((ld) => <script type="application/ld+json" set:html={JSON.stringify(ld)} />)}
+    <script type="application/ld+json" set:html={ldJson(siteGraphLd)} />
+    {jsonLd.map((ld) => <script type="application/ld+json" set:html={ldJson(ld)} />)}
   </>}
 
   {!noindex && (
@@ -130,13 +134,12 @@ const siteGraphLd = {
     </script>
   )}
 
-  <!-- Anti-FOUC: apply saved locale before first paint; keep the page
-       covered when arriving through the pixel page transition. -->
+  <!-- Next page is fetched on hover, so the transition starts at once. -->
+  <script is:inline type="speculationrules" set:html={JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/admin*' } }, { not: { href_matches: '/*.*' } }] }, eagerness: 'moderate' }] })} />
+
+  <!-- Anti-FOUC: apply saved locale before first paint. -->
   <script is:inline>
     (function () {
-      try {
-        if (sessionStorage.getItem('bf:pt') && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('pt-cover');
-      } catch (e) {}
       try {
         var l = localStorage.getItem('bf:locale');
         if (l === 'pl' || l === 'en' || l === 'ru') document.documentElement.lang = l;
@@ -145,7 +148,6 @@ const siteGraphLd = {
   </script>
 </head>
 <body class={bodyClass}>
-  <div id="pt" aria-hidden="true"><div class="pt-grid"></div><div class="pt-mark"><img src="/assets/img/logo.png" alt="" width="26" height="32" /><span class="pt-label">BarabashFlow</span></div></div>
   <slot />
 </body>
 </html>

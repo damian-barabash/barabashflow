@@ -27,7 +27,7 @@ const FEAT_L = { cms: 'Panel CMS', blog: 'Blog', i18n: 'Wielojęzyczność', boo
 const EST_DEFAULTS = {
   enabled: true,
   ai: { enabled: true, per_ip_hour: 8, per_day: 300 },
-  types: [{ id: 'landing', add: 2500, weeks: 1.5 }, { id: 'site', add: 3500, weeks: 2 }, { id: 'shop', add: 8000, weeks: 3 }, { id: 'platform', add: 15000, weeks: 4 }, { id: 'redesign', add: 3000, weeks: 2 }],
+  types: [{ id: 'landing', add: 1500, weeks: 1.5 }, { id: 'site', add: 3500, weeks: 2 }, { id: 'shop', add: 8000, weeks: 3 }, { id: 'platform', add: 15000, weeks: 4 }, { id: 'redesign', add: 3000, weeks: 2 }],
   pages: [{ id: 'p1', add: 0, weeks: 0 }, { id: 'p2', add: 1500, weeks: 0.25, mult: { shop: 1.5, platform: 2 } }, { id: 'p3', add: 3500, weeks: 0.75, mult: { shop: 1.5, platform: 2 } }, { id: 'p4', add: 6000, weeks: 1.5, mult: { shop: 1.5, platform: 2 } }],
   features: [
     { id: 'cms', add: 1000, weeks: 0.25, included: ['shop', 'platform'] }, { id: 'blog', add: 800, weeks: 0.15 }, { id: 'i18n', add: 1500, weeks: 0.25 },

@@ -1,0 +1,96 @@
+---
+// One quiet picture per service, a few plain shapes: a website, a shop, a
+// booking calendar, a page you edit and Google finds. No words, no prices and
+// no blue, so nothing competes with the tile's own name, price and link.
+// Groups carry --d (depth) and drift with the pointer and the scroll
+// (lib/parallax.ts); shapes run past the bottom so the drift never uncovers it.
+export interface Props { slug: string; class?: string }
+const { slug, class: cls = '' } = Astro.props;
+const kind = ({ 'strony-internetowe': 'site', 'sklepy-internetowe': 'shop', 'platformy-i-aplikacje': 'app', 'cms-seo-opieka': 'cms' } as Record<string, string>)[slug] || 'site';
+const booked = [1, 5, 8, 14, 16, 21];
+const days = Array.from({ length: 24 }, (_, i) => ({ x: 120 + (i % 6) * 82, y: 126 + Math.floor(i / 6) * 82, tone: booked.includes(i) ? 'c-dark' : 'c-light' }));
+---
+<span class={`scene is-${kind} ${cls}`} data-scene aria-hidden="true">
+  <svg viewBox="0 0 720 430" preserveAspectRatio="xMidYMax meet">
+    {kind === 'site' && (
+      <>
+        <g style="--d:5">
+          <rect class="c-ink" x="48" y="26" width="592" height="540" rx="28" />
+          <rect class="c-white" x="62" y="40" width="564" height="540" rx="15" />
+          <path class="c-light" d="M340 40h271a15 15 0 0 1 15 15v520H340z" />
+          <path class="c-mid" d="M376 580V262a104 104 0 0 1 208 0v318z" />
+          <path class="c-white" d="M422 580V276a58 58 0 0 1 116 0v304z" />
+          <circle class="c-ink" cx="112" cy="88" r="12" />
+          <rect class="c-ink" x="100" y="164" width="200" height="30" rx="8" />
+          <rect class="c-ink" x="100" y="208" width="140" height="30" rx="8" />
+          <rect class="c-mid" x="100" y="274" width="110" height="46" rx="11" />
+        </g>
+        <g style="--d:14">
+          <rect class="c-ink" x="492" y="130" width="184" height="420" rx="36" />
+          <rect class="c-white" x="504" y="142" width="160" height="420" rx="25" />
+          <path class="c-light" d="M504 167a25 25 0 0 1 25-25h110a25 25 0 0 1 25 25v133H504z" />
+          <path class="c-mid" d="M538 300v-56a46 46 0 0 1 92 0v56z" />
+          <path class="c-white" d="M560 300v-48a24 24 0 0 1 48 0v48z" />
+          <rect class="c-ink" x="522" y="322" width="108" height="20" rx="6" />
+          <rect class="c-mid" x="522" y="360" width="76" height="34" rx="9" />
+        </g>
+      </>
+    )}
+    {kind === 'shop' && (
+      <>
+        <g style="--d:5">
+          <rect class="c-light" x="28" y="104" width="250" height="440" rx="24" />
+          <path class="c-dark" d="M84 184h28v96h68a14 14 0 0 1 14 14v106h-22v-78h-66v78H84z" />
+          <rect class="c-light" x="442" y="104" width="250" height="440" rx="24" />
+          <path class="c-dark" d="M582 184h36v52c30 20 48 48 48 82 0 42-28 78-66 78s-66-36-66-78c0-34 18-62 48-82z" />
+        </g>
+        <g style="--d:13">
+          <rect class="c-ink" x="228" y="20" width="264" height="560" rx="44" />
+          <rect class="c-white" x="242" y="34" width="236" height="560" rx="31" />
+          <path class="c-light" d="M242 65a31 31 0 0 1 31-31h174a31 31 0 0 1 31 31v213H242z" />
+          <path class="c-ink" d="M357 34h6v72h-6zM290 176a70 70 0 0 1 140 0z" />
+          <path class="c-white" d="M302 176h116l42 102H260z" opacity=".8" />
+          <rect class="c-ink" x="264" y="302" width="130" height="22" rx="7" />
+          <rect class="c-ink" x="264" y="348" width="192" height="64" rx="14" />
+          <path d="M346 372h28l4 26h-36zM352 372v-3a8 8 0 0 1 16 0v3" fill="none" stroke="#fff" stroke-width="3.400" stroke-linejoin="round" stroke-linecap="round" />
+        </g>
+      </>
+    )}
+    {kind === 'app' && (
+      <>
+        <g style="--d:5">
+          <rect class="c-ink" x="84" y="26" width="552" height="560" rx="32" />
+          <rect class="c-white" x="98" y="40" width="524" height="560" rx="19" />
+          <rect class="c-ink" x="120" y="68" width="150" height="26" rx="8" />
+          <path d="m544 70-12 11 12 11M580 70l12 11-12 11" fill="none" stroke="#17171c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+          {days.map((d) => <rect class={d.tone} x={d.x} y={d.y} width="70" height="70" rx="14" />)}
+        </g>
+        <g style="--d:12">
+          <g class="sc-pop">
+            <rect class="c-ink" x="352" y="194" width="98" height="98" rx="22" />
+            <path d="m378 244 17 17 31-34" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+        </g>
+      </>
+    )}
+    {kind === 'cms' && (
+      <>
+        <g style="--d:5">
+          <rect class="c-ink" x="64" y="26" width="592" height="96" rx="22" />
+          <g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><circle cx="116" cy="70" r="17" /><path d="m129 83 14 14" /></g>
+          <rect class="c-white" x="168" y="62" width="230" height="24" rx="8" />
+          <rect class="c-light" x="64" y="146" width="592" height="168" rx="22" />
+          <rect class="c-mid" x="100" y="266" width="360" height="18" rx="7" />
+          <rect class="c-light" x="64" y="334" width="592" height="220" rx="22" />
+          <rect class="c-mid" x="100" y="368" width="230" height="24" rx="8" />
+        </g>
+        <g style="--d:12">
+          <rect x="88" y="170" width="370" height="74" rx="12" fill="#fff" stroke="#17171c" stroke-width="5" />
+          <rect class="c-ink" x="110" y="192" width="262" height="30" rx="8" />
+          <rect class="c-ink sc-caret" x="388" y="186" width="6" height="42" rx="3" />
+          <path d="M446 226v62l16-14 11 25 14-6-11-25 22-2z" fill="#17171c" stroke="#fff" stroke-width="5" stroke-linejoin="round" />
+        </g>
+      </>
+    )}
+  </svg>
+</span>

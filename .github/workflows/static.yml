@@ -136,3 +136,15 @@ jobs:
           done
           echo "::error::GitHub Pages still serves stale content after redeploy — investigate"
           exit 1
+
+      # Tells Bing, Yandex, Seznam and others about posts changed today (Google
+      # does not take part). The key is public by design. Never fails the run.
+      - name: IndexNow
+        continue-on-error: true
+        run: |
+          curl -fsS https://barabashflow.pl/sitemap-0.xml | python3 -c "
+          import re,sys,json,datetime
+          d=datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+          u=re.findall(r'<loc>([^<]+)</loc><lastmod>'+d,sys.stdin.read())
+          json.dump({'host':'barabashflow.pl','key':'0950cae7db5a62c25387b96c04882304','urlList':u},open('in.json','w')) if u else None"
+          if [ -f in.json ]; then curl -fsS -H 'Content-Type: application/json' -d @in.json https://api.indexnow.org/indexnow; fi

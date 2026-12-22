@@ -1,0 +1,135 @@
+---
+// Price page. Every number comes from the same sources as the rest of the site:
+// services.price_from, abonament.ts and the calculator's own rules, so it can
+// never disagree with the calculator below it.
+import Base from '../layouts/Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import PageHead from '../components/PageHead.astro';
+import Mascot from '../components/Mascot.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import FaqList from '../components/FaqList.astro';
+import Estimator from '../components/Estimator.astro';
+import AbonamentBanner from '../components/AbonamentBanner.astro';
+import { fetchSettings, fetchServices, lmRow } from '../lib/content';
+import { fetchPostList, pickExistingSlug } from '../lib/blog';
+import { buildConfig, estimate, parsePrice, fmtPln } from '../lib/estimate-model';
+import { serviceFaq, faqLd } from '../lib/service-faq';
+import { SUB_FROM, SUB_URL } from '../lib/abonament';
+import { ogFor } from '../lib/og';
+import { STRINGS } from '../lib/i18n';
+import { SITE, ORG_ID } from '../lib/site';
+
+const [settings, services, posts] = await Promise.all([fetchSettings(), fetchServices(), fetchPostList()]);
+const cfg = buildConfig((settings as any).estimator_config?.value_meta, services);
+const url = `${SITE}/cennik/`;
+const siteFrom = services.find((x) => x.slug === 'strony-internetowe')?.price_from || 'od 3 500 zł';
+const title = `Ile kosztuje strona internetowa? Cennik ${siteFrom}`;
+const description = `Cennik stron, sklepów i platform: ceny netto, koszt dodatków i cztery przykładowe wyceny. Strona ${siteFrom} albo abonament od ${SUB_FROM} zł miesięcznie.`;
+const L = ([pl, en, ru]: string[]) => ({ 'data-lm-pl': pl, 'data-lm-en': en, 'data-lm-ru': ru });
+const S = (k: string) => (['pl', 'en', 'ru'] as const).map((l) => STRINGS[l][k] || STRINGS.pl[k] || k);
+const money = (n: number) => `${fmtPln(n)} zł`;
+const perMonth = (p?: string | null) => /mies/.test(p || '');
+const from = (p?: string | null) => { const n = money(parsePrice(p) || 0), m = perMonth(p); return [`od ${n}${m ? ' / mies.' : ''}`, `from ${n}${m ? ' / month' : ''}`, `от ${n}${m ? ' / мес.' : ''}`]; };
+const three = (a: string[], fb: string[]) => (a.length ? a : fb).filter((x) => !/landing|лендинг/i.test(x)).slice(0, 3).join(', ');
+const landing = cfg.types.find((t) => t.id === 'landing')?.add || 1500;
+const rows = [
+  { href: '/uslugi/strony-internetowe/', name: ['Landing page', 'Landing page', 'Лендинг'], what: ['Jedna strona pod kampanię, produkt lub zapisy', 'One page for a campaign, product or sign-ups', 'Одна страница под кампанию, продукт или запись'], price: from(`od ${landing} zł`) },
+  ...services.map((sv) => ({ href: `/uslugi/${sv.slug}/`, name: [sv.title_pl, sv.title_en || sv.title_pl, sv.title_ru || sv.title_pl], what: [three(sv.bullets_pl, []), three(sv.bullets_en, sv.bullets_pl), three(sv.bullets_ru, sv.bullets_pl)], price: from(sv.price_from) })),
+  { href: SUB_URL, name: ['Strona w abonamencie', 'Website on subscription', 'Сайт по подписке'], what: ['0 zł na start, hosting i opieka w cenie, minimum 12 miesięcy', '0 zł upfront, hosting and care included, at least 12 months', '0 zł на старте, хостинг и поддержка включены, минимум 12 месяцев'], price: from(`od ${SUB_FROM} zł / mies.`) },
+];
+// what the calculator adds for each choice
+const extras: [string[], number][] = [
+  ...cfg.features.map((f) => [S(`est.feat.${f.id}`), f.add] as [string[], number]),
+  ...cfg.pages.filter((p) => p.add > 0).map((p) => { const n = S(`est.page.${p.id}`)[0]; return [[`${n} podstron zamiast 1–3`, `${n} pages instead of 1–3`, `${n} страниц вместо 1–3`], p.add] as [string[], number]; }),
+  ...cfg.content.filter((c) => c.add > 0).map((c) => [['Pomoc w napisaniu tekstów', 'Help with writing the texts', 'Помощь с текстами'], c.add] as [string[], number]),
+];
+const free = cfg.features.filter((f) => f.included?.length);
+const cases = [
+  { t: ['Strona usługowa', 'Service company website', 'Сайт услуг'], d: ['4–8 podstron i panel CMS', '4–8 pages and a CMS', '4–8 страниц и CMS'], b: { type: 'site', pages: 'p2', features: ['cms'] } },
+  { t: ['Strona z blogiem i językami', 'Website with a blog and languages', 'Сайт с блогом и языками'], d: ['9–15 podstron, CMS, blog, wersje językowe', '9–15 pages, CMS, blog, several languages', '9–15 страниц, CMS, блог, несколько языков'], b: { type: 'site', pages: 'p3', features: ['cms', 'blog', 'i18n'] } },
+  { t: ['Sklep z integracją', 'Store with an integration', 'Магазин с интеграцией'], d: ['4–8 podstron, płatności, połączenie z innym systemem', '4–8 pages, payments, a link to another system', '4–8 страниц, оплата, связь с другой системой'], b: { type: 'shop', pages: 'p2', features: ['payments', 'integrations'] } },
+  { t: ['Portal klienta', 'Client portal', 'Кабинет клиента'], d: ['konta, panel, 4–8 widoków, jedna integracja', 'accounts, dashboard, 4–8 views, one integration', 'аккаунты, панель, 4–8 экранов, одна интеграция'], b: { type: 'platform', pages: 'p2', features: ['accounts', 'integrations'] } },
+].map((c) => ({ ...c, e: estimate(cfg, { content: 'ready', start: 'month', ...c.b }) }));
+const faq = services.flatMap((sv) => serviceFaq(sv.slug).slice(0, 1)).concat(serviceFaq('strony-internetowe').slice(1, 2));
+const slugs = new Set(posts.map((p) => p.slug));
+const more = [['strona-internetowa-na-abonament'], ['ile-kosztuje-strona-internetowa-ze-sklepem-analiza-2026']].map((x) => pickExistingSlug(x, slugs)).map((slug) => posts.find((p) => p.slug === slug)).filter((p) => !!p);
+
+const catalogLd = {
+  '@context': 'https://schema.org', '@type': 'OfferCatalog', '@id': `${url}#cennik`, name: 'Cennik BarabashFlow', url, provider: { '@id': ORG_ID },
+  itemListElement: services.filter((sv) => parsePrice(sv.price_from)).map((sv) => ({
+    '@type': 'Offer', url: `${SITE}/uslugi/${sv.slug}/`, itemOffered: { '@type': 'Service', '@id': `${SITE}/uslugi/${sv.slug}/#service`, name: sv.title_pl },
+    priceSpecification: { '@type': perMonth(sv.price_from) ? 'UnitPriceSpecification' : 'PriceSpecification', minPrice: parsePrice(sv.price_from), priceCurrency: 'PLN', valueAddedTaxIncluded: false, ...(perMonth(sv.price_from) ? { unitCode: 'MON' } : {}) },
+  })),
+};
+const pageLd = { '@context': 'https://schema.org', '@type': 'WebPage', '@id': `${url}#webpage`, url, name: title, description, inLanguage: 'pl', isPartOf: { '@id': `${SITE}/#website` }, about: { '@id': ORG_ID }, mainEntity: { '@id': `${url}#cennik` } };
+const crumbsLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+  { '@type': 'ListItem', position: 1, name: 'BarabashFlow', item: SITE + '/' },
+  { '@type': 'ListItem', position: 2, name: 'Cennik', item: url },
+] };
+---
+<Base title={title} description={description} ogImage={ogFor('cennik')} jsonLd={[pageLd, catalogLd, faqLd(faq), crumbsLd]}>
+  <SiteHeader active="services" />
+  <main>
+    <PageHead art="20-strategy" tone="sky">
+      <Fragment slot="crumbs"><a href="/">BarabashFlow</a><span data-i18n="nav.pricing">Cennik</span></Fragment>
+      <h1 {...L(['Ile kosztuje strona internetowa', 'How much a website costs', 'Сколько стоит сайт'])}>Ile kosztuje strona internetowa</h1>
+      <p class="lead" {...L(['Ceny, od których zaczynam, koszt dodatków i przykłady. Dokładną wycenę dostajesz w 24 godziny.', 'Starting prices, the cost of extras and examples. You get an exact quote within 24 hours.', 'Начальные цены, стоимость дополнений и примеры. Точную смету вы получаете за 24 часа.'])}>Ceny, od których zaczynam, koszt dodatków i przykłady. Dokładną wycenę dostajesz w 24 godziny.</p>
+      <a class="btn is-lg" href="#kalkulator"><span {...L(['Policz swoją stronę', 'Estimate your website', 'Рассчитать свой сайт'])}>Policz swoją stronę</span></a>
+    </PageHead>
+
+    <section class="block">
+      <h2 class="h-sec" {...L(['Ceny usług', 'Service prices', 'Цены на услуги'])}>Ceny usług</h2>
+      <table class="ptable">
+        <thead class="sr"><tr><th scope="col">Usługa</th><th scope="col">Zakres</th><th scope="col">Cena netto</th></tr></thead>
+        <tbody>
+          {rows.map((r) => <tr><th scope="row"><a href={r.href} {...L(r.name)}>{r.name[0]}</a></th><td {...L(r.what)}>{r.what[0]}</td><td><b {...L(r.price)}>{r.price[0]}</b></td></tr>)}
+        </tbody>
+      </table>
+      <p class="note" {...L(['Wszystkie ceny są netto, do faktury doliczam VAT.', 'All prices are net, VAT is added to the invoice.', 'Все цены нетто, НДС добавляется к счёту.'])}>Wszystkie ceny są netto, do faktury doliczam VAT.</p>
+    </section>
+
+    <section class="block">
+      <h2 class="h-sec" {...L(['Przykładowe wyceny', 'Example quotes', 'Примеры смет'])}>Przykładowe wyceny</h2>
+      <ul class="pcases">
+        {cases.map((c) => (
+          <li class="tile" data-depth>
+            <div><h3 {...L(c.t)}>{c.t[0]}</h3><p {...L(c.d)}>{c.d[0]}</p></div>
+            <b data-z="5">{fmtPln(c.e.lo)}–{fmtPln(c.e.hi)} zł</b>
+          </li>
+        ))}
+      </ul>
+      <p class="note" {...L(['To orientacyjne widełki netto, policzone tak samo jak w kalkulatorze niżej, przy gotowych tekstach i zdjęciach.', 'These are indicative net ranges, worked out the same way as in the calculator below, with texts and photos ready.', 'Это ориентировочные суммы нетто, рассчитанные так же, как в калькуляторе ниже, при готовых текстах и фото.'])}>To orientacyjne widełki netto, policzone tak samo jak w kalkulatorze niżej, przy gotowych tekstach i zdjęciach.</p>
+    </section>
+
+    <section class="block split">
+      <div>
+        <h2 class="h-sec" {...L(['Co podnosi cenę', 'What raises the price', 'Что повышает цену'])}>Co podnosi cenę</h2>
+        {free.length > 0 && <p class="note" {...L(['Panel CMS jest już w cenie sklepu i platformy, płatności w cenie sklepu, a konta użytkowników w cenie platformy. W sklepach i platformach większa liczba podstron kosztuje więcej niż na stronie firmowej.', 'A CMS is already included in stores and platforms, payments in stores and user accounts in platforms. In stores and platforms extra pages cost more than on a company website.', 'CMS уже входит в цену магазина и платформы, оплата в цену магазина, а аккаунты в цену платформы. В магазинах и платформах дополнительные страницы стоят дороже, чем на сайте компании.'])}>Panel CMS jest już w cenie sklepu i platformy, płatności w cenie sklepu, a konta użytkowników w cenie platformy. W sklepach i platformach większa liczba podstron kosztuje więcej niż na stronie firmowej.</p>}
+      </div>
+      <table class="ptable is-two">
+        <thead class="sr"><tr><th scope="col">Dodatek</th><th scope="col">Koszt netto</th></tr></thead>
+        <tbody>{extras.map(([n, add]) => <tr><th scope="row" {...L(n)}>{n[0]}</th><td><b>+ {money(add)}</b></td></tr>)}</tbody>
+      </table>
+    </section>
+
+    <div id="kalkulator" class="block"><Estimator config={cfg} topic="Cennik" variant="home" source="cennik" /></div>
+    <AbonamentBanner />
+
+    <section class="block panel faq" data-depth="flat">
+      <div class="faq-side"><h2 class="h-sec" {...L(['Pytania o cenę', 'Questions about price', 'Вопросы о цене'])}>Pytania o cenę</h2><Mascot name="25-support" drift={-20} z={9} /></div>
+      <FaqList items={faq} />
+    </section>
+
+    {more.length > 0 && (
+      <section class="block">
+        <h2 class="h-sec" data-i18n="blog.related">Czytaj także</h2>
+        <ul class="names">{more.map((p) => <li><a href={`/blog/${p!.slug}/`} {...lmRow(p as any, 'title')}>{p!.title_pl}</a></li>)}</ul>
+      </section>
+    )}
+  </main>
+  <SiteFooter services={services} settings={settings} />
+  <script>
+    import { mountShell } from '../lib/shell';
+    mountShell();
+  </script>
+</Base>

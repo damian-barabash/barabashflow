@@ -1,14 +1,17 @@
 ---
+import { ogFor } from '../../lib/og';
 import Base from '../../layouts/Base.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
-import Arrows from '../../components/Arrows.astro';
+import PageHead from '../../components/PageHead.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
-import ProjectReel from '../../components/ProjectReel.astro';
+import ProjectRow from '../../components/ProjectRow.astro';
+import '../../styles/projects.css';
 import { fetchSettings, fetchServices, fetchProjects, lmRow } from '../../lib/content';
 import { SITE } from '../../lib/site';
 
 const [settings, services, projects] = await Promise.all([fetchSettings(), fetchServices(), fetchProjects()]);
+const ROWS = 8; // large rows first, the rest as a two-column grid
 const title = 'Realizacje stron, sklepów i platform | BarabashFlow';
 const description = `${projects.length} zrealizowanych projektów: strony firmowe, sklepy, portale klienta i systemy SaaS. Zobacz zadanie klienta, zakres, technologie i efekt każdej realizacji.`;
 const crumbsLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
@@ -18,38 +21,28 @@ const crumbsLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', 
 const listLd = { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: projects.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.title_pl, url: `${SITE}/projekty/${p.slug}/` })) };
 const usedServices = services.filter((sv) => projects.some((p) => p.services.includes(sv.slug)));
 ---
-<Base title={title} description={description} jsonLd={[crumbsLd, listLd]}>
+<Base title={title} description={description} ogImage={ogFor('projekty')} jsonLd={[crumbsLd, listLd]}>
   <SiteHeader active="projects" />
-  <main class="container">
-    <section class="sec">
-      <div class="sec-inner page-head">
-        <Arrows />
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">BarabashFlow</a><span>/</span><span data-i18n="nav.projects">Projekty</span></nav>
-        <span class="kicker" data-i18n="nav.projects">Projekty</span>
-        <h1 data-i18n="projects.h1">Projekty: strony, sklepy, portale i systemy SaaS</h1>
-        <p class="lead" data-i18n="projects.lead">Realizacje dla firm z Polski i zagranicy. Kliknij projekt, aby zobaczyć zakres, technologie i efekty.</p>
+  <main>
+    <PageHead art="05-search" tone="sun">
+      <Fragment slot="crumbs"><a href="/">BarabashFlow</a><span data-i18n="nav.projects">Projekty</span></Fragment>
+      <h1 data-i18n="projects.h1">Projekty: strony, sklepy, portale i systemy SaaS</h1>
+    </PageHead>
+    <section id="lista" style="margin-top:clamp(28px,3.4vw,52px)" data-projects>
+      <div class="filter-bar" role="group" aria-label="Filtr usług">
+        <button type="button" class="is-active" aria-pressed="true" data-filter="all" data-i18n="projects.filter.all">Wszystkie</button>
+        {usedServices.map((sv) => <button type="button" aria-pressed="false" data-filter={sv.slug} {...lmRow(sv, 'title')}>{sv.title_pl}</button>)}
       </div>
-    </section>
-    <div class="divider" aria-hidden="true"></div>
-    <ProjectReel projects={projects} showAll={false} id="przeglad" />
-    <div class="divider" aria-hidden="true"></div>
-    <section class="sec" id="lista">
-      <div class="sec-inner is-grey sec-pad">
-        <div class="filter-bar" role="tablist" aria-label="Filtr usług">
-          <button type="button" class="is-active" data-filter="all" data-i18n="projects.filter.all">Wszystkie</button>
-          {usedServices.map((sv) => <button type="button" data-filter={sv.slug} {...lmRow(sv, 'title')}>{sv.title_pl}</button>)}
-        </div>
-        <div class="projects-grid">
-          {projects.map((p) => <ProjectCard p={p} />)}
-        </div>
-      </div>
+      <p class="sr" role="status" data-filter-count></p>
+      <div class="plist">{projects.slice(0, ROWS).map((p, i) => <ProjectRow p={p} eager={i === 0} />)}</div>
+      <div class="projects-grid pmore">{projects.slice(ROWS).map((p) => <ProjectCard p={p} />)}</div>
     </section>
   </main>
   <SiteFooter services={services} settings={settings} />
   <script>
     import { mountShell } from '../../lib/shell';
-    import { setupProjectReel } from '../../lib/reel';
+    import { setupProjectCursor } from '../../lib/fx';
     mountShell();
-    setupProjectReel();
+    setupProjectCursor();
   </script>
 </Base>

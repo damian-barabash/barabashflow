@@ -1,0 +1,41 @@
+---
+// First screen of the home page. The logo is written across the whole tile,
+// the mascot sits on its letters and types an address: the site opens in the browser
+// window behind them; scrolling
+// shrinks the logo into the header, where it becomes the ordinary brand link
+// (src/lib/hero.ts). Site pictures: public/assets/img/hero/<slug>.webp, 1200 px wide desktop view.
+import Mascot from './Mascot.astro';
+import '../styles/hero.css';
+export interface Props { title: string; titleLm: Record<string, any>; lead: string; leadLm: Record<string, any>; sites: { slug: string; name: string; url: string }[] }
+const { title, titleLm, lead, leadLm, sites } = Astro.props;
+let n = 0;
+const word = (t: string) => [...t].map((c) => ({ c, i: n++ }));
+const parts = [word('barabash'), word('flow')];
+---
+<section class="hx">
+  <div class="hx-card">
+    <div class="hx-copy">
+      <h1 {...titleLm}>{title}</h1>
+      <p {...leadLm}>{lead}</p>
+      <div class="hx-act">
+        <a class="btn is-lg" href="#contact" data-quote data-offer-source="hero"><span data-i18n="hero.cta">Wyceń projekt</span></a>
+        <a class="link" href="#realizacje" data-i18n="hero.work">Zobacz realizacje</a>
+      </div>
+    </div>
+    <div class="hx-show"><div class="hx-scr">
+      <div class="hx-bar" aria-hidden="true"><span>{sites[0]?.url}</span><i></i></div>
+      <div class="hx-pages">
+        {sites.map((x, i) => (
+          <a class:list={['hx-site', i === 0 && 'is-on']} href={`/projekty/${x.slug}/`} aria-label={x.name} data-url={x.url} inert={i > 0}>
+            <img src={`/assets/img/hero/${x.slug}.webp`} width="1200" height="994" alt="" loading={i ? 'lazy' : 'eager'} decoding="async" draggable="false" />
+          </a>
+        ))}
+      </div>
+    </div></div>
+  </div>
+  <div class="hx-fig"><Mascot name="01-coding" eager /></div>
+  <div class="hx-word" aria-hidden="true">
+    <span class="hx-star" data-part><img src="/assets/img/logo.svg" width="1304" height="1608" alt="" draggable="false" /></span>
+    {parts.map((p) => <span class="hx-part" data-part>{p.map(({ c, i }) => <span class="hx-k" data-c={c} style={`--i:${i}`}>{c}</span>)}</span>)}
+  </div>
+</section>
